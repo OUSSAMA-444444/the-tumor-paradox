@@ -11,7 +11,7 @@ import { Section } from './pages/Section'
 import { sections } from './navigation'
 
 function App() {
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
   const main = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
@@ -19,10 +19,14 @@ function App() {
     const prefix = pathname === '/' ? '' : (current?.title ?? 'Page not found') + ' · '
     document.title = prefix + 'The Tumor Paradox'
     const target = document.getElementById(window.location.hash.slice(1))
-    if (target) target.scrollIntoView()
-    else window.scrollTo({ top: 0, behavior: 'instant' })
-    main.current?.focus({ preventScroll: true })
-  }, [pathname])
+    if (target) {
+      target.scrollIntoView()
+      target.focus({ preventScroll: true })
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      main.current?.focus({ preventScroll: true })
+    }
+  }, [pathname, key])
 
   return (
     <>

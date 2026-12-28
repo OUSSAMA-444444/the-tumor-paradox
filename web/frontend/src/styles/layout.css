@@ -48,7 +48,6 @@ main { animation: reveal .4s ease-out; }
   overflow: hidden;
   height: max(580px, 100svh);
   text-align: center;
-  background: radial-gradient(ellipse at 50% 45%, #073455 0, #021426 40%, var(--night) 75%);
 }
 .anatomy {
   position: absolute;

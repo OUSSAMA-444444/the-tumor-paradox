@@ -1,30 +1,125 @@
+import { useRef } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
+import gsap from 'gsap'
+import { useGSAP } from '@gsap/react'
+import { BrainStage } from '../components/BrainStage'
+import '../styles/home.css'
+
+const chapters = [
+  {
+    label: 'The question',
+    title: 'What did the model see?',
+    detail: 'A classifier can name the right tumor for the wrong reason. It might recognize the tumor itself, or use its location and the anatomy around it.',
+    note: 'A shortcut is a clue that works in this dataset but may fail on new scans.',
+  },
+  {
+    label: 'The experiment',
+    title: 'Hide the tumor. Ask again.',
+    detail: 'We cover the region outlined by an expert and run the same classifier again. How much does its score change?',
+    note: 'For comparison, we also cover an equally large patch of tissue outside the tumor.',
+  },
+  {
+    label: 'The explanation',
+    title: 'Where does the evidence point?',
+    detail: 'Grad-CAM highlights regions associated with a class score. We compare those highlights with the expert’s outline and the effects of hiding tissue.',
+    note: 'A heatmap alone cannot prove what caused a prediction.',
+  },
+]
+
+const counts = [[233, 'Patients'], [3064, 'MRI slices'], [3, 'Tumor types'], [4, 'Model configurations']] as const
+const categories = ['Meningioma', 'Glioma', 'Pituitary tumor']
+const examples = import.meta.env.DEV
+  ? import.meta.glob<string>('../examples.local/*.png', { eager: true, query: '?inline', import: 'default' }) : {}
+
+function Dataset() {
+  const section = useRef<HTMLElement>(null)
+  useGSAP(() => {
+    const media = gsap.matchMedia()
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      const fields = section.current!.querySelectorAll('dd span')
+      const counter = { portion: 0 }
+      gsap.to(counter, {
+        portion: 1, duration: 1.15, ease: 'power2.out',
+        scrollTrigger: { trigger: section.current, start: 'top 68%', once: true },
+        onUpdate() {
+          fields.forEach((field, i) => {
+            field.textContent = Math.round(counts[i][0] * counter.portion).toLocaleString('en-US')
+          })
+        },
+      })
+      return () => fields.forEach((field, i) => { field.textContent = counts[i][0].toLocaleString('en-US') })
+    })
+    return () => media.revert()
+  }, { scope: section })
+
+  return (
+    <section className="dataset" ref={section} aria-labelledby="data-title">
+      <div className="eyebrow">The dataset</div>
+      <h2 id="data-title">Three tumor types in focus</h2>
+      <dl className="metrics">
+        {counts.map(([count, label]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd aria-label={count.toLocaleString('en-US')}><span aria-hidden="true">{count.toLocaleString('en-US')}</span></dd>
+          </div>
+        ))}
+      </dl>
+      <div className="classes">
+        {categories.map(name => {
+          const image = examples['../examples.local/' + name.toLowerCase().replace(' ', '-') + '.png']
+          return <figure key={name}>
+            {image && <img loading="lazy" src={image} alt={name + ' MRI slice with expert contour'} width={384} height={384} />}
+            <figcaption>{name}</figcaption>
+          </figure>
+        })}
+      </div>
+      <p className="credit">
+        {Object.keys(examples).length > 0 && 'Development slices shown with individual contrast windows and expert contours in coral. '}
+        <a href="https://figshare.com/articles/dataset/brain_tumor_dataset/1512427">Jun Cheng, Brain Tumor Dataset</a>
+        {' · '}<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+      </p>
+    </section>
+  )
+}
 
 export function Home() {
   return (
     <>
-      <section className="opening" aria-labelledby="project-title">
-        <img className="anatomy" src="/brain.webp" fetchPriority="high"
-          width="1536" height="1024" alt="Illustration of a blue brain with a tumor highlighted in coral." />
-        <div className="title-block">
-          <h1 id="project-title">The Tumor Paradox</h1>
-          <p>Can AI Be Right Without Looking at the Tumor?</p>
-        </div>
-        <a className="explore" href="#study">
-          <span><ChevronDown size={25} strokeWidth={1.4} /></span>
-          Scroll to explore
-        </a>
-      </section>
-      <section className="chapter" id="study" tabIndex={-1} aria-labelledby="study-title">
-        <div className="eyebrow">ENSA Tétouan &nbsp; / &nbsp; Medical AI</div>
-        <h2 id="study-title">A correct prediction still leaves a question.</h2>
-        <p>Did the model recognize the tumor, use the anatomy around it, or find a shortcut in the image? We compare four classifiers on 3,064 MRI slices from 233 patients.</p>
+      <div className="story">
+        <BrainStage />
+        <section className="opening" aria-labelledby="project-title">
+          <div className="title-block">
+            <h1 id="project-title">The Tumor Paradox</h1>
+            <p>Can AI Be Right Without Looking at the Tumor?</p>
+          </div>
+          <a className="explore" href="#study">
+            <span><ChevronDown size={25} strokeWidth={1.4} /></span>
+            Scroll to explore
+          </a>
+        </section>
+        {chapters.map(({ label, title, detail, note }, i) => (
+          <section className="story-step" key={label} id={i === 0 ? 'study' : undefined}
+            tabIndex={-1} aria-labelledby={'step-' + i}>
+            <div className="step-content">
+              <div className="eyebrow" id={'step-' + i}>{label}</div>
+              <h2 id={i === 0 ? 'study-title' : undefined}>{title}</h2>
+              <p>{detail}</p>
+              <p className="qualifier">{note}</p>
+            </div>
+          </section>
+        ))}
+      </div>
+      <Dataset />
+      <section className="invitation" aria-labelledby="invitation-title">
+        <h2 id="invitation-title">Explore the research</h2>
         <div className="actions">
-          <Link className="action" to="/models">Explore models <ArrowRight /></Link>
-          <Link className="text-link" to="/results">View results</Link>
+          <Link className="action" to="/mri-lab">Explore MRI Lab <ArrowRight /></Link>
+          <Link className="text-link" to="/experiments">Run an Experiment <ArrowRight /></Link>
         </div>
-        <small>The opening illustration is synthetic. It depicts no patient data.</small>
+        <p>Live predictions are in development.</p>
+        <small>Illustrative 3D anatomy adapted from the <a href="https://github.com/StarKnightt/brain-explorer/blob/master/THIRD_PARTY_NOTICES.md">Brain Explorer atlas</a>.
+          The simulated tumor and cross-sections are separate from the study scans.</small>
       </section>
     </>
   )
