@@ -10,6 +10,7 @@ from matplotlib.figure import Figure
 from PIL import Image
 
 from src.data.pipeline import PreprocessingPipeline
+from web.examples import development_examples
 
 
 def viewer_slice(label, sample, crop):
@@ -42,31 +43,14 @@ def viewer_slice(label, sample, crop):
 def main():
     root = Path(__file__).resolve().parents[1]
     pipeline = PreprocessingPipeline(root, verification_scope="development")
-    development = pipeline.dataset("development")
+    selected = development_examples(pipeline)
     crops = pipeline.dataset("development", input_kind="roi", margin_percent=20)
-    # Fixed illustration choices in manifest order, among masks covering >= 0.7%.
-    choices = {"meningioma": 9, "glioma": 7, "pituitary tumor": 9}
-    selected = {}
-    for index, record in enumerate(development.records):
-        label = record.tumor_class
-        if label in selected:
-            continue
-        sample = development.load_raw(index, include_mask=True)
-        if sample.mask is None or sample.mask.mean() < 0.007:
-            continue
-        choices[label] -= 1
-        if choices[label] == 0:
-            selected[label] = (sample, crops[index].metadata.crop)
-        if len(selected) == len(choices):
-            break
-    if selected.keys() != choices.keys():
-        raise ValueError("Missing development example")
 
     output = root / "web/frontend/src/examples.local"
     output.mkdir(exist_ok=True)
     slices = []
-    for label in choices:
-        sample, crop = selected[label]
+    for label, (index, sample) in selected.items():
+        crop = crops[index].metadata.crop
         slices.append(viewer_slice(label, sample, crop))
         fig = Figure(figsize=(4, 4), dpi=96, facecolor="black")
         axes = fig.add_axes((0, 0, 1, 1))

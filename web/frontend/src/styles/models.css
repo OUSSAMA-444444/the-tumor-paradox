@@ -18,6 +18,8 @@
 .architecture-title { flex-wrap: wrap; }
 .architecture-title span { color: var(--muted); }
 .architecture-title strong { color: var(--text); font-size: 1.12em; }
+.checkpoint-status { color: var(--muted); font-size: .92em; margin-top: .65em; }
+.checkpoint-status[data-ready=true] { color: var(--cyan); }
 .flow {
   display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: .6vw;
   background: radial-gradient(ellipse at 50% 50%, #06538a40, transparent 75%);

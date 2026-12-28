@@ -1,6 +1,8 @@
 # The Tumor Paradox web platform
 
-Web Phase 4 adds an interactive [MRI Lab](http://127.0.0.1:5173/mri-lab) and [model explorer](http://127.0.0.1:5173/models). [Home](http://127.0.0.1:5173/) presents the study through seven illustrative cross-sections. The Experiments page still introduces the research question. Live predictions, Grad-CAM and uploads are unavailable.
+Web Phase 5 connects the verified frozen checkpoints to the local FastAPI service. The [model explorer](http://127.0.0.1:5173/models) displays the selected checkpoint's status in development. [MRI Lab](http://127.0.0.1:5173/mri-lab) remains a display tool. Predictions, comparisons, Grad-CAM and matched occlusion are available through the API. The interactive Experiments page belongs to Phase 6.
+
+Research prototype — not for clinical diagnosis. The models score three known tumor types on one slice. They cannot determine whether a tumor is present. Scores are uncalibrated. All three development examples were included in final training and provide no independent evidence of performance.
 
 ## Explore a slice
 
@@ -29,6 +31,43 @@ npm run dev -- --port 5173 --strictPort
 
 Open [the frontend](http://127.0.0.1:5173/). Vite proxies requests under `/api` to the local FastAPI service. [Health](http://127.0.0.1:5173/api/health) reports service liveness independently of inference availability. The [OpenAPI schema](http://127.0.0.1:5173/api/openapi.json) describes the available endpoints.
 
+### Checkpoint configuration
+
+Use the project's existing scientific environment in addition to the HTTP dependencies in `backend/requirements.txt`. The local verification used Python 3.12, PyTorch 2.15.0+cpu, NumPy 2.5.5, SciPy 1.18.1, h5py 3.16.0 and Pillow 13.0.0.
+
+- `TUMOR_CHECKPOINTS` defaults to `~/tumor-paradox-phase7/recovered-final-checkpoints.zip`. Set it before starting Uvicorn to use another local path. Only the reviewed original export and verified recovery archive are accepted.
+- `TUMOR_DEVICE` defaults to `cpu`. Set it to `cuda` only on a configured CUDA host. An unavailable device disables inference.
+- At startup the [existing loader](../scripts/evaluate_phase7.py) verifies the archive, selected weights, final training provenance, configurations, implementation and authoritative manifests. The [development pipeline](../src/data/pipeline.py) verifies development data before reading the three allowed slices. The service never opens held-out MRI files.
+- One worker keeps four evaluation models and the three prepared examples in memory. If startup verification fails, the service remains live, `inference_available` is false and inference routes return 503. Correct the local configuration and restart. The API has no authentication. Keep both servers on loopback.
+
+### Local inference API
+
+Try a comparison in a terminal while the API is running.
+
+```bash
+curl -fsS http://127.0.0.1:8000/api/compare \
+  -H 'Content-Type: application/json' \
+  -d '{"models":["A1","A2","B1","B2"],"source":{"example":"glioma"}}'
+```
+
+| Endpoint | Request | Response |
+| --- | --- | --- |
+| GET `/api/health` | None | Service liveness and inference readiness |
+| GET `/api/models` | None | Device, class order, model IDs, input types, ROI margins, pooling, epoch and parameter counts |
+| GET `/api/examples` | None | Public example IDs, labels, native dimensions, partition and mask availability |
+| POST `/api/predict` | `model` and `source` | Predicted class, probabilities, input shape, ROI coordinates, source kind and forward time in milliseconds |
+| POST `/api/compare` | Two to four distinct IDs in `models` and one `source` | Predictions in request order. Missing ROI annotations invalidate the whole request |
+| POST `/api/gradcam` | `model`, `source` and optional class name in `target` | Prediction and relative 8-bit grayscale PNG in base64. The target defaults to the predicted class. Use the ROI offset to align cropped maps |
+| POST `/api/occlusion` | A1 or A2 in `model` and a masked `source` | Original, tumor-hidden and control scores, control mask PNG in base64 and equal mask area |
+
+Send JSON with one source. Use `{"example":"meningioma"}`, `{"example":"glioma"}` or `{"example":"pituitary-tumor"}` for approved images. The API uses original verified pixels, separately from the viewer previews. Alternatively, supply `image_base64` and an optional `mask_base64` inside `source`. Encode complete file bytes without a data URL prefix. Keep identifying information out of images, metadata, URLs and requests.
+
+Uploads stay in memory. Requests are limited to 3 MiB, each decoded file to 1 MiB and each side to 9–512 pixels. Use a single grayscale PNG or JPEG without transparency or orientation changes. The aligned PNG mask must use 0 and 1 or 0 and 255. B1, B2 and occlusion require a nonempty mask. The endpoint rejects arbitrary MATLAB files. The dataset loader relies on verified manifest identities and MATLAB storage order. Converted images can change intensities and have no established equivalence to the training distribution.
+
+The service standardizes nonzero foreground before cropping and preserves native resolution. Shapes use channel, height, width order. ROI coordinates use zero-based left, top, width, height. Softmax follows the loader order of meningioma, glioma and pituitary tumor. The control translates the tumor mask onto disjoint foreground and fills each occlusion with zero after normalization. Grad-CAM highlights associations and cannot prove causal reliance.
+
+HTTP 413 indicates an oversized request or file, 415 an unsupported encoding or format, 422 a validation failure or an unavailable explanation or control, and 503 an unavailable runtime.
+
 ## Optional local MRI examples
 
 The homepage works without the dataset or checkpoints. To display the three MRI examples locally, run this from the repository root with the approved development dataset and existing Python environment.
@@ -53,6 +92,8 @@ Run the following from the repository root. The browser suite builds the product
 
 ```bash
 .venv/bin/python -m unittest discover -s web/backend/test -v
+# Include local verification of all four checkpoints and the three development examples.
+TUMOR_TEST_LOCAL=1 .venv/bin/python -B -m unittest discover -s web/backend/test -v
 cd web/frontend
 npm test -- --workers=1
 ```
@@ -62,5 +103,5 @@ npm test -- --workers=1
 - `src/styles/theme.css` defines the palette, typography, focus treatment and reusable actions. Manrope and Inter are bundled locally. Reserve coral for the tumor region and cyan for interactions.
 - `src/components/Header.tsx` contains site navigation. `src/navigation.ts` defines the routes and introductory content. Replace each section with its dedicated page as the corresponding functionality becomes available.
 - `src/pages/Home.tsx` contains the narrative and counters. `src/components/BrainStage.tsx` connects chapter positions to the lazy-loaded React Three Fiber scene in `src/scenes/`. Reduced motion, unavailable WebGL 2 or a rendering failure select the static illustration in `public/brain.webp`.
-- Use the existing scientific modules for inference when enabled. Keep the model archive, split manifests, patient records and raw outputs outside the frontend, including its public directory. The approved classifiers only distinguish three tumor types.
+- `backend/app/inference.py` reuses the project loader, ROI and normalization functions, Grad-CAM and matched occlusion code. Keep the model archive, split manifests, patient records and raw outputs outside the frontend, including its public directory.
 - The [study overview](../README.md) provides the published aggregate results and dataset attribution. The local Phase 6 report records the full campaign despite the earlier milestone in the project progress log.

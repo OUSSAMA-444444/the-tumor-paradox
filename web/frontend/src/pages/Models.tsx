@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft, ArrowRight, ScanLine } from 'lucide-react'
 import { Slice, useInitialExample } from '../components/Slice'
@@ -8,6 +8,44 @@ import '../styles/models.css'
 const ids = ['A1', 'A2', 'B1', 'B2'] as const
 const channels = [16, 32, 64, 128]
 const strides = [2, 2, 2, 1]
+
+type Catalog = {
+  device: 'cpu' | 'cuda'
+  models: { id: string, parameters: number, epoch: number, margin_percent: number | null, pooling: string }[]
+}
+
+function CheckpointStatus({ id, total }: { id: string, total: number }) {
+  const [catalog, setCatalog] = useState<Catalog | null>()
+  useEffect(() => {
+    const controller = new AbortController()
+    async function refresh() {
+      try {
+        const response = await fetch('/api/models', { signal: controller.signal })
+        if (!response.ok) throw new Error()
+        const body: Catalog = await response.json()
+        if (!Array.isArray(body.models) || !['cpu', 'cuda'].includes(body.device)) throw new Error()
+        setCatalog(body)
+      } catch {
+        if (!controller.signal.aborted) setCatalog(null)
+      }
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      controller.abort()
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
+  const checkpoint = catalog?.models.find(model => model.id === id)
+  const matches = checkpoint && checkpoint.parameters === total &&
+    checkpoint.margin_percent === (id[0] === 'B' ? 20 : null) &&
+    checkpoint.pooling === (id[1] === '1' ? 'aap' : 'spp')
+  return <p className="checkpoint-status" role="status" data-ready={Boolean(matches)}>
+    {catalog === undefined ? 'Checking local checkpoints…' :
+      matches ? 'Checkpoint verified · Epoch ' + checkpoint.epoch + ' · ' + catalog?.device.toUpperCase() :
+        catalog ? 'Checkpoint does not match this diagram' : 'Local inference unavailable'}
+  </p>
+}
 
 function format(count: number) {
   return count.toLocaleString('en-US')
@@ -129,6 +167,7 @@ export default function Models() {
           <h2>{model} · {roi ? 'Tumor ROI' : 'Whole MRI'} + {pyramid ? 'Spatial pyramid pooling' : 'Global average pooling'}</h2>
           <span><strong>{format(total)}</strong> parameters</span>
         </div>
+        {import.meta.env.DEV && <CheckpointStatus id={model} total={total} />}
         <div className="flow" role="group" aria-label="Architecture stages">
           {stages.map(({label, shape}, i) => (
             <button type="button" key={label} aria-pressed={i === step} onClick={() => setStep(i)}>

@@ -8,7 +8,7 @@ export const sections = [
     title: 'Experiments',
     question: 'What changes when the tumor is hidden?',
     detail: 'We compare the same whole-image model on three views. One shows the original slice, one hides the tumor and one hides an equally sized patch of surrounding tissue.',
-    scope: 'Live predictions are unavailable. These models classify three tumor types and cannot determine whether a tumor is present.',
+    scope: 'Live predictions are unavailable on this page. These models classify three tumor types and cannot determine whether a tumor is present.',
   },
   {
     path: '/results',
