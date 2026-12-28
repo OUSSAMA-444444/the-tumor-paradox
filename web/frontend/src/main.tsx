@@ -1,4 +1,4 @@
-import { StrictMode, useLayoutEffect, useRef } from 'react'
+import { lazy, StrictMode, Suspense, useLayoutEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router'
 import '@fontsource-variable/inter'
@@ -9,6 +9,9 @@ import { Header } from './components/Header'
 import { Home } from './pages/Home'
 import { Section } from './pages/Section'
 import { sections } from './navigation'
+
+const MriLab = lazy(() => import('./pages/MriLab'))
+const Models = lazy(() => import('./pages/Models'))
 
 function App() {
   const { pathname, key } = useLocation()
@@ -35,7 +38,9 @@ function App() {
       <main id="main" ref={main} tabIndex={-1} key={pathname}>
         <Routes>
           <Route path="/" element={<Home />} />
-          {sections.map(section => (
+          <Route path="/mri-lab" element={<Suspense fallback={<p className="chapter">Loading MRI Lab…</p>}><MriLab /></Suspense>} />
+          <Route path="/models" element={<Suspense fallback={<p className="chapter">Loading models…</p>}><Models /></Suspense>} />
+          {sections.filter(section => 'question' in section).map(section => (
             <Route key={section.path} path={section.path} element={<Section section={section} />} />
           ))}
           <Route path="*" element={<section className="chapter">

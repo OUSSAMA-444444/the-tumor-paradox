@@ -1,20 +1,8 @@
 export const repository = 'https://github.com/OUSSAMA-444444/the-tumor-paradox'
 
 export const sections = [
-  {
-    path: '/mri-lab',
-    title: 'MRI Lab',
-    question: 'What does a tumor mask show?',
-    detail: 'An expert outlines the tumor on a single MRI slice. This annotation lets us isolate the tumor, crop the surrounding tissue or hide the marked region.',
-    scope: 'The interactive slice viewer is in development.',
-  },
-  {
-    path: '/models',
-    title: 'Models',
-    question: 'How much of the image does the model see?',
-    detail: 'A1 and A2 see the whole slice. B1 and B2 see an expert-guided crop with a 20% margin on each side, clipped at the image edge.',
-    scope: 'A1 and B1 average each feature map. A2 and B2 also retain averages from a 2 × 2 grid.',
-  },
+  { path: '/mri-lab', title: 'MRI Lab' },
+  { path: '/models', title: 'Models' },
   {
     path: '/experiments',
     title: 'Experiments',

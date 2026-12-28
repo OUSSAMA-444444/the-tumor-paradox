@@ -1,6 +1,16 @@
 # The Tumor Paradox web platform
 
-Web Phase 3 adds the scroll-driven 3D homepage. Open [Home](http://127.0.0.1:5173/) and scroll down to separate the brain into seven illustrative sections, hide the simulated tumor and explore the study design. Scroll up to reverse the sequence. The pause button stops automatic motion while leaving scrolling available. The MRI Lab and Experiments links currently open introductions. Live predictions and uploads are unavailable.
+Web Phase 4 adds an interactive [MRI Lab](http://127.0.0.1:5173/mri-lab) and [model explorer](http://127.0.0.1:5173/models). [Home](http://127.0.0.1:5173/) presents the study through seven illustrative cross-sections. The Experiments page still introduces the research question. Live predictions, Grad-CAM and uploads are unavailable.
+
+## Explore a slice
+
+1. In MRI Lab, choose a thumbnail or tumor category. The class is the dataset label. When local slices are absent, the viewer uses a labeled atlas illustration with a simulated mask.
+2. Select a visualization. Toggle the filled mask and contour independently and adjust their opacity. The tumor-only view removes the surrounding image. The ROI view retains a rectangular region with surrounding tissue. The hidden view replaces the region inside the mask with the foreground mean for the development examples.
+3. Use Compare to drag a divider between the original and the selected view. The divider starts over the region of interest. For ROI comparison, the crop is placed back at its original coordinates to keep the two sides aligned.
+4. Zoom using the toolbar or focus the image and press + or −. Drag or use the arrow keys to pan when zoomed. Reset restores the initial scale and divider. Fullscreen keeps these controls visible.
+5. Choose **Explore models** to carry the slice into the architecture diagram. Switch between A1, A2, B1 and B2 and select any of the nine stages. The dimensions update for the selected image and crop. Feature maps are illustrations. Softmax is shown as a postprocessing step after the three logits.
+
+The architecture follows [the model implementation](../src/models.py). The local Phase 6 report records a final margin of 20% per side for B1 and B2. The preprocessing configuration still lists all three candidate margins. The viewer obtains each development crop from the existing [preprocessing pipeline](../src/data/pipeline.py).
 
 ## Local development
 
@@ -29,7 +39,7 @@ The homepage works without the dataset or checkpoints. To display the three MRI 
 
 The script uses the project's preprocessing pipeline to verify the development partition before reading any examples. It renders one slice per class from [Jun Cheng's Brain Tumor Dataset](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Each 384-pixel figure uses an individual intensity window from zero to the 99.9th percentile and shows the expert mask outline in coral. These are display examples with no model outputs.
 
-The files in `frontend/src/examples.local/` are ignored by Git and imported only in Vite development mode. Keep the development server on loopback. Never place these files under `public/` or share the development server. Production builds show the class names without scans.
+Run the command again if only the Phase 3 thumbnails exist. The viewer reads `slices.json`, which contains native-size 8-bit display images, mask and contour geometry, crop bounds, foreground fill values, mask areas and class labels. The file excludes patient IDs, source paths and model inputs. The files in `frontend/src/examples.local/` are ignored by Git and imported only in Vite development mode. Keep the development server on loopback. Never place these files under `public/` or share the development server. Production builds use only the atlas illustration in MRI Lab and Models.
 
 ## Illustration sources
 
@@ -39,12 +49,12 @@ The local adaptation in `frontend/public/anatomy.glb` combines the cortical regi
 
 ## Verification
 
-Run the following from the repository root. The browser suite builds the production bundle, starts a temporary preview on port 5182 and uses the installed Google Chrome browser. It checks navigation, focus, responsive layout, WebGL rendering, pause, scroll reversal, static fallbacks and the exclusion of local examples. Only the development server proxies the API.
+Run the following from the repository root. The browser suite builds the production bundle, starts a temporary preview on port 5182 and uses the installed Google Chrome browser. It checks navigation, focus, responsive layout, WebGL rendering, pause, scroll reversal, static fallbacks, viewer controls, model dimensions and the exclusion of local examples. Only the development server proxies the API.
 
 ```bash
 .venv/bin/python -m unittest discover -s web/backend/test -v
 cd web/frontend
-npm test
+npm test -- --workers=1
 ```
 
 ## Design and extension points

@@ -3,10 +3,10 @@ import { readdirSync, readFileSync } from 'node:fs'
 
 test('the production build excludes development figures', () => {
   for (const asset of readdirSync('dist', { recursive: true, encoding: 'utf8' })) {
-    expect(asset).not.toMatch(/examples\.local|(?:glioma|meningioma|pituitary-tumor).*\.png$/i)
+    expect(asset).not.toMatch(/examples\.local|slices.*\.json$|(?:glioma|meningioma|pituitary-tumor).*\.png$/i)
     if (asset.endsWith('.js')) {
       const code = readFileSync('dist/' + asset, 'utf8')
-      expect(code).not.toMatch(/examples\.local\/[\w-]+\.png/)
+      expect(code).not.toMatch(/examples\.local\/[\w-]+\.(png|json)/)
       expect(code).not.toMatch(/data:image\/png;base64,[A-Za-z0-9+/]{8000}/)
     }
   }
