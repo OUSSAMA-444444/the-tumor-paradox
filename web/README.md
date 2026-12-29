@@ -1,8 +1,18 @@
 # The Tumor Paradox web platform
 
-Web Phase 6 connects [Experiments](http://127.0.0.1:5173/experiments) to the local FastAPI service. The [model explorer](http://127.0.0.1:5173/models) displays checkpoint status in development. [MRI Lab](http://127.0.0.1:5173/mri-lab) lets you inspect a development slice before carrying it into Experiments.
+[Results](http://127.0.0.1:5173/results) compares the four models and [About](http://127.0.0.1:5173/about) introduces the ENSA Tétouan team. Both pages work with the frontend alone. [Experiments](http://127.0.0.1:5173/experiments) connects to the local FastAPI service. The [model explorer](http://127.0.0.1:5173/models) displays checkpoint status in development. [MRI Lab](http://127.0.0.1:5173/mri-lab) lets you inspect a development slice before carrying it into Experiments.
 
 Research prototype — not for clinical diagnosis. The models score three known tumor types on one slice. They cannot determine whether a tumor is present. Scores are uncalibrated. All three development examples were included in final training and provide no independent evidence of performance.
+
+## Explore the results
+
+In **Classification**, switch between independent testing and pooled out-of-fold predictions. Choose patients or slices, then select a metric and a model. The confusion matrix shows actual classes in rows. Hover over or focus a cell for its count and row percentage. The patient Macro F1 chart includes the reported 95% intervals. The paired comparisons use the report's estimates before rounding.
+
+**Grad-CAM** and **Occlusion** describe the final models on patients used to fit them. They use a separate analysis from development cross-validation. Filter attribution by tumor class or compare masking conditions for either whole-slice model.
+
+The frontend reads only the aggregate snapshot in `frontend/src/results/aggregates.json`. The earlier `docs/PROJECT_STATE.md` entry says training had yet to start. The later `docs/analytics/phase_6/report.md` records 34 completed training runs and independent evaluation of four frozen models. The snapshot uses that report and the two development summaries identified in `reports/final_report/evidence_inventory.md`.
+
+To verify the snapshot locally, run `.venv/bin/python -B -m web.prepare_results --check` from the repository root. The script checks source hashes and recomputes accuracy and Macro F1 for all 16 matrices. It expects the local report and the two `phase7-results.json` files in `attribution-development/` and `occlusion-development/` under `~/tumor-paradox-phase7`. Pass `--directory PATH` for a different parent directory. Omitting `--check` writes the web snapshot. These inputs are unnecessary for serving or building the interface.
 
 ## Run a local experiment
 
@@ -114,7 +124,7 @@ TUMOR_TEST_LOCAL=1 npm test -- --workers=1
 ## Design and extension points
 
 - `src/styles/theme.css` defines the palette, typography, focus treatment and reusable actions. Manrope and Inter are bundled locally. Reserve coral for the tumor region and cyan for interactions.
-- `src/components/Header.tsx` contains site navigation. `src/navigation.ts` defines the routes and introductory content. Replace each section with its dedicated page as the corresponding functionality becomes available.
+- `src/components/Header.tsx` contains site navigation. `src/navigation.ts` defines the section paths and titles, and `src/main.tsx` loads the corresponding pages.
 - `src/pages/Home.tsx` contains the narrative and counters. `src/components/BrainStage.tsx` connects chapter positions to the lazy-loaded React Three Fiber scene in `src/scenes/`. Reduced motion, unavailable WebGL 2 or a rendering failure select the static illustration in `public/brain.webp`.
 - `backend/app/inference.py` reuses the project loader, ROI and normalization functions, Grad-CAM and matched occlusion code. Keep the model archive, split manifests, patient records and raw outputs outside the frontend, including its public directory.
 - The [study overview](../README.md) provides the published aggregate results and dataset attribution. The local Phase 6 report records the full campaign despite the earlier milestone in the project progress log.

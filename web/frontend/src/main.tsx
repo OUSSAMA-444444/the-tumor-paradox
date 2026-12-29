@@ -7,12 +7,13 @@ import './styles/theme.css'
 import './styles/layout.css'
 import { Header } from './components/Header'
 import { Home } from './pages/Home'
-import { Section } from './pages/Section'
 import { sections } from './navigation'
 
 const MriLab = lazy(() => import('./pages/MriLab'))
 const Models = lazy(() => import('./pages/Models'))
 const Experiments = lazy(() => import('./pages/Experiments'))
+const Results = lazy(() => import('./pages/Results'))
+const About = lazy(() => import('./pages/About'))
 
 function App() {
   const { pathname, key } = useLocation()
@@ -42,9 +43,8 @@ function App() {
           <Route path="/mri-lab" element={<Suspense fallback={<p className="chapter">Loading MRI Lab…</p>}><MriLab /></Suspense>} />
           <Route path="/models" element={<Suspense fallback={<p className="chapter">Loading models…</p>}><Models /></Suspense>} />
           <Route path="/experiments" element={<Suspense fallback={<p className="chapter">Loading experiments…</p>}><Experiments /></Suspense>} />
-          {sections.filter(section => 'question' in section).map(section => (
-            <Route key={section.path} path={section.path} element={<Section section={section} />} />
-          ))}
+          <Route path="/results" element={<Suspense fallback={<p className="chapter">Loading results…</p>}><Results /></Suspense>} />
+          <Route path="/about" element={<Suspense fallback={<p className="chapter">Loading about…</p>}><About /></Suspense>} />
           <Route path="*" element={<section className="chapter">
             <h1>Page not found</h1><Link className="text-link" to="/">Back home</Link>
           </section>} />
