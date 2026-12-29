@@ -1,3 +1,5 @@
+import { localWorkspace } from '../platform'
+
 export type Model = 'A1' | 'A2' | 'B1' | 'B2'
 export type Box = [number, number, number, number]
 export type Upload = { image_base64: string, mask_base64?: string }
@@ -52,7 +54,7 @@ export const percent = (score: number) => {
 const unavailable = 'Local inference is unavailable. Check that FastAPI is running with the verified checkpoints.'
 
 export async function api<T>(path: string, signal: AbortSignal, body?: unknown): Promise<T> {
-  if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  if (!localWorkspace) {
     throw new Error('Run the research API and website on localhost to use this workspace.')
   }
   let response: Response

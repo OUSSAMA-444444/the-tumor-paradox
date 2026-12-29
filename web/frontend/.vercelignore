@@ -1,0 +1,10 @@
+.env*
+*.local
+src/examples.local/
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.zip
+*.pt
+*.mat

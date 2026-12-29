@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { BrainStage } from '../components/BrainStage'
+import { localWorkspace } from '../platform'
 import '../styles/home.css'
 
 const chapters = [
@@ -16,7 +17,7 @@ const chapters = [
   },
   {
     label: 'The experiment',
-    path: '/experiments', link: 'Try masking a tumor',
+    path: '/experiments', link: localWorkspace ? 'Try masking a tumor' : 'Explore the masking experiment',
     title: 'Hide the tumor. Ask again.',
     detail: 'We cover the region outlined by an expert and run the same classifier again. How much does its score change?',
     note: 'For comparison, we also cover an equal number of foreground pixels outside the tumor.',
@@ -69,7 +70,7 @@ function Dataset() {
       </dl>
       <div className="classes">
         {categories.map(name => {
-          const image = examples['../examples.local/' + name.toLowerCase().replace(' ', '-') + '.png']
+          const image = import.meta.env.DEV && examples['../examples.local/' + name.toLowerCase().replace(' ', '-') + '.png']
           if (!image) return <span key={name}>{name}</span>
           return <Link key={name} to="/mri-lab" state={{example: name}} aria-label={'Inspect ' + name + ' in MRI Lab'}>
             <img loading="lazy" src={image} alt={name + ' MRI slice with expert contour'} width={384} height={384} />
@@ -122,9 +123,9 @@ export default function Home() {
         <h2 id="invitation-title">Explore the research</h2>
         <div className="actions">
           <Link className="action" to="/mri-lab">Explore MRI Lab <ArrowRight /></Link>
-          <Link className="text-link" to="/experiments">Run an Experiment <ArrowRight /></Link>
+          <Link className="text-link" to="/experiments">{localWorkspace ? 'Run an Experiment' : 'Explore the experiment'} <ArrowRight /></Link>
         </div>
-        <p>Inspect the expert outlines or compare predictions from four local classifiers.</p>
+        <p>{localWorkspace ? 'Inspect the expert outlines or compare predictions from four local classifiers.' : 'Inspect the illustrated anatomy or compare the recorded effects of hiding tissue.'}</p>
         <small>Illustrative 3D anatomy adapted from the <a href="https://github.com/StarKnightt/brain-explorer/blob/master/THIRD_PARTY_NOTICES.md">Brain Explorer atlas</a>.
           The simulated tumor and cross-sections are separate from the study scans.</small>
       </section>

@@ -1,5 +1,7 @@
 # The Tumor Paradox web platform
 
+[Vercel setup and private CPU service](DEPLOYMENT.md) · The public build uses recorded experiments. Uploads and live predictions stay local.
+
 [Results](http://127.0.0.1:5173/results) compares the four models and [About](http://127.0.0.1:5173/about) introduces the ENSA Tétouan team. Both pages work with the frontend alone. [Experiments](http://127.0.0.1:5173/experiments) connects to the local FastAPI service. The [model explorer](http://127.0.0.1:5173/models) displays checkpoint status in development. [MRI Lab](http://127.0.0.1:5173/mri-lab) lets you inspect a development slice before carrying it into Experiments.
 
 Research prototype — not for clinical diagnosis. The models score three known tumor types on one slice. They cannot determine whether a tumor is present. Scores are uncalibrated. All three development examples were included in final training and provide no independent evidence of performance.

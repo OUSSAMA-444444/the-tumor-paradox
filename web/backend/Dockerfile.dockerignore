@@ -1,0 +1,11 @@
+**
+!web/backend/requirements.txt
+!web/backend/requirements-cpu.txt
+!web/backend/app/*.py
+!web/examples.py
+!dataset_integrity.py
+!configs/*.json
+!src/**/*.py
+!scripts/prepare_colab_bundle.py
+!scripts/evaluate_independent_test.py
+!scripts/evaluate_phase7.py

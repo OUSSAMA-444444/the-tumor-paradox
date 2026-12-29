@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:showcase": "npm run build -- --mode showcase && node check-showcase.mjs",
     "preview": "vite preview",
+    "test:showcase": "TUMOR_SHOWCASE=1 playwright test",
     "test": "playwright test"
   },
   "dependencies": {

@@ -7,11 +7,14 @@ import './styles/theme.css'
 import './styles/layout.css'
 import { Header } from './components/Header'
 import { sections } from './navigation'
+import { localWorkspace } from './platform'
 
 const Home = lazy(() => import('./pages/Home'))
 const MriLab = lazy(() => import('./pages/MriLab'))
 const Models = lazy(() => import('./pages/Models'))
-const Experiments = lazy(() => import('./pages/Experiments'))
+const Experiments = import.meta.env.MODE !== 'showcase' && localWorkspace
+  ? lazy(() => import('./pages/Experiments'))
+  : lazy(() => import('./pages/SavedExperiment'))
 const Results = lazy(() => import('./pages/Results'))
 const About = lazy(() => import('./pages/About'))
 
