@@ -5,13 +5,14 @@ import type { Box, Heatmap, Input, Occlusion, View } from './api'
 
 type Props = {
   input: Input
+  example: boolean
   crop: Box | null
   view: View
   heat: Heatmap | null
   occlusion: Occlusion | null
 }
 
-export function ExperimentScan({ input, crop, view, heat, occlusion }: Props) {
+export function ExperimentScan({ input, example, crop, view, heat, occlusion }: Props) {
   const { image, fill, width, height } = input
   const id = useId()
   const [x, y, w, h] = crop ?? [0, 0, width, height]
@@ -75,7 +76,7 @@ export function ExperimentScan({ input, crop, view, heat, occlusion }: Props) {
         <span>Grad-CAM · {title(activation.target)}</span><span>Low <i /> High</span>
         <label>Opacity <input type="range" value={opacity} onChange={e => setOpacity(Number(e.target.value))} /></label>
       </div> : comparing ? <div className="wipe-labels"><span>Original</span><span>{viewNames[view]}</span></div> :
-          <p className="image-caption">{input.name}{'example' in input.source ? ' · Development slice' : ''}</p>}
+          <p className="image-caption">{example && 'Training example · '}{input.name}</p>}
     </div>
   )
 }

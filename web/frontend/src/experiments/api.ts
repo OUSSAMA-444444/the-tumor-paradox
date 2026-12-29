@@ -1,5 +1,6 @@
 import { localWorkspace } from '../platform'
 import { browserRequest } from './browser'
+import sampleHashes from './samples.json'
 
 export type Model = 'A1' | 'A2' | 'B1' | 'B2'
 export type Box = [number, number, number, number]
@@ -71,7 +72,7 @@ export async function api<T>(path: string, signal: AbortSignal, body?: unknown):
   return data
 }
 
-export async function readUpload(file: File, mask: boolean) {
+export async function readUpload(file: Blob, mask: boolean) {
   if (file.size === 0 || file.size > 1048576) throw new Error('Choose a nonempty file up to 1 MiB.')
   const bytes = new Uint8Array(await file.arrayBuffer())
   const isPNG = [137, 80, 78, 71, 13, 10, 26, 10].every((n, i) => bytes[i] === n)
@@ -80,6 +81,34 @@ export async function readUpload(file: File, mask: boolean) {
   let binary = ''
   for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
   return btoa(binary)
+}
+
+export async function browserExamples(labels: string[], signal: AbortSignal): Promise<Input[]> {
+  const hashes: Record<string, string> = sampleHashes
+  // A stalled sample download must not indefinitely block the Upload tab.
+  const download = AbortSignal.any([signal, AbortSignal.timeout(15000)])
+  async function load(filename: string, mask: boolean) {
+    const integrity = hashes[filename]
+    if (!integrity) throw Error('Unknown sample.')
+    const response = await fetch('/samples/' + filename, { signal: download, integrity, redirect: 'error' })
+    if (!response.ok) throw Error('Missing sample.')
+    return readUpload(await response.blob(), mask)
+  }
+
+  const pairs = await Promise.all(labels.map(async label => {
+    const id = label.replaceAll(' ', '-')
+    const [image_base64, mask_base64] = await Promise.all([
+      load(id + '.png', false), load(id + '-mask.png', true),
+    ])
+    return { name: title(label), source: { image_base64, mask_base64 } }
+  }))
+  // Fetch in parallel, then share the upload preview worker one request at a time.
+  const inputs: Input[] = []
+  for (const { name, source } of pairs) {
+    const input = await preview(source, signal)
+    inputs.push({ ...input, name })
+  }
+  return inputs
 }
 
 export async function preview(source: Upload, signal: AbortSignal): Promise<Input> {

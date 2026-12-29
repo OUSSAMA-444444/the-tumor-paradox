@@ -10,7 +10,6 @@ export function closeBrowser() {
 export async function browserRequest<T>(path: string, signal: AbortSignal, body?: unknown): Promise<T> {
   signal.throwIfAborted()
   if (path === 'models') return catalog as T
-  if (path === 'examples') return [] as T
   if (!self.isSecureContext || !self.WebAssembly || !self.OffscreenCanvas || !self.DecompressionStream)
     throw Error('Use a modern browser over HTTPS or localhost to run these experiments.')
   const current = (worker ??= new Worker(new URL('./inference.worker.ts', import.meta.url), { type: 'module' }))

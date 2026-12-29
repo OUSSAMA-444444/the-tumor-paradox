@@ -14,7 +14,9 @@ Use a revision containing all four `web/frontend/public/models/*.onnx` files, `w
 | Output Directory | `dist` |
 | Environment variables | None |
 
-[vercel.json](frontend/vercel.json) supplies the commands, security headers and the [Vite SPA rewrite](https://vercel.com/docs/frameworks/frontend/vite#using-vite-to-make-spas) for direct visits and refreshes. Clear conflicting dashboard overrides. Keep files outside the root directory excluded. Never upload the working tree from the repository root or add training checkpoints, dataset manifests, MRI files, local previews or credentials to Vercel.
+[vercel.json](frontend/vercel.json) supplies the commands, security headers and the [Vite SPA rewrite](https://vercel.com/docs/frameworks/frontend/vite#using-vite-to-make-spas) for direct visits and refreshes. Clear conflicting dashboard overrides. Keep files outside the root directory excluded. Never upload the working tree from the repository root or add training checkpoints, dataset manifests, raw MATLAB files, local previews or credentials to Vercel.
+
+Include the six PNGs in `web/frontend/public/samples/` and their integrity hashes in `web/frontend/src/experiments/samples.json`. Only these three [development examples](README.md#run-an-experiment-in-the-browser) and their aligned masks are intended for public download. The showcase build checks each file against its hash and rejects unexpected assets. If the browser cannot verify a pair, visitors can still choose **Upload**.
 
 **Experiments** performs new predictions, comparisons, Grad-CAM and matched occlusion in a dedicated browser worker. It downloads ONNX Runtime Web and selected models from the same origin. The four exported models total about 4.75 MB and the WebAssembly runtime is about 14.85 MB before compression. The files are publicly downloadable and count toward hosting bandwidth. The build and worker check the model hashes against the export manifest. The browser sends no image or mask to an inference service. There is no backend URL, API key or Python step in the Vercel build.
 

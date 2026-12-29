@@ -125,7 +125,7 @@ export default function Home() {
           <Link className="action" to="/mri-lab">Explore MRI Lab <ArrowRight /></Link>
           <Link className="text-link" to="/experiments">Run an Experiment <ArrowRight /></Link>
         </div>
-        <p>{localWorkspace ? 'Inspect the expert outlines or compare predictions from four local classifiers.' : 'Select a grayscale MRI and compare predictions in your browser. The image stays on your device.'}</p>
+        <p>{localWorkspace ? 'Inspect the expert outlines or compare predictions from four local classifiers.' : 'Try a sample MRI with an expert mask or upload your own slice. Compare all four models in your browser.'}</p>
         <small>Illustrative 3D anatomy adapted from the <a href="https://github.com/StarKnightt/brain-explorer/blob/master/THIRD_PARTY_NOTICES.md">Brain Explorer atlas</a>.
           The simulated tumor and cross-sections are separate from the study scans.</small>
       </section>

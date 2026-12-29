@@ -32,6 +32,14 @@ for (const width of [390, 1280]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
     await expect(page.getByText(/On device/)).toBeVisible()
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await expect(button('Meningioma')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.exp-samples button')).toHaveCount(3)
+    await expect(button('Tumor mask')).toHaveAttribute('aria-pressed', 'true')
+    expect(weights.size).toBe(0)
+    await button('Upload').click()
+    await expect(page.locator('.scan-frame')).toHaveCount(0)
+    await expect(page.locator('.exp-model').last()).toBeDisabled()
     await page.getByLabel('MRI file').setInputFiles(grayscale(73))
     await page.getByText('Add expert mask').waitFor()
     await page.getByLabel('Mask file').setInputFiles(grayscale(48, true))
@@ -49,6 +57,12 @@ for (const width of [390, 1280]) {
     await page.getByText('Grad-CAM', { exact: true }).click()
     await expect(page.locator('.heat-legend')).toBeVisible()
     await expect(page.locator('.scan-frame > svg')).toHaveAttribute('viewBox', '8 7 28 21')
+    await button('Examples').click()
+    await expect(page.locator('.heat-legend, .score-header')).toHaveCount(0)
+    await expect(page.locator('.scan-heading')).toContainText('512 × 512')
+    await expect(page.locator('.exp-model').last()).toBeEnabled()
+    await button('Compare 4 models').click()
+    await expect(page.locator('.score-header')).toContainText('A1')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await page.getByText('View the recorded masking experiment').click()
     await expect(page.getByText(/Recorded experiment/)).toBeVisible()
@@ -59,10 +73,55 @@ for (const width of [390, 1280]) {
   })
 }
 
+test('all three built-in pairs support comparison, masking and Grad-CAM without uploads', async ({ page }) => {
+  test.setTimeout(60000)
+  const unexpected: string[] = []
+  page.on('request', request => {
+    if (request.method() !== 'GET' || request.url().includes('/api/')) unexpected.push(request.url())
+  })
+  await page.goto('/experiments')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Select all').click()
+  for (const [name, pixels] of [['Meningioma', '8,221'], ['Glioma', '6,289'], ['Pituitary tumor', '11,524']]) {
+    await button(name).click()
+    await expect(page.locator('.sample-label')).toContainText(name)
+    await expect(page.locator('.score-header, .heat-legend')).toHaveCount(0)
+    await button('Compare 4 models').click()
+    const models = page.locator('.model-results button')
+    await expect(models).toHaveCount(4, { timeout: 15000 })
+    for (let i = 0; i < 4; i++) {
+      await models.nth(i).click()
+      await button('Grad-CAM').click()
+      await expect(page.locator('.heat-legend')).toBeVisible()
+      if (i >= 2) {
+        await expect(page.locator('.scan-heading')).toContainText('Tumor ROI')
+        continue
+      }
+      await button('Hide tumor').click()
+      await expect(page.locator('.effects')).toContainText(pixels + ' pixels')
+      await button('Control').click()
+      await expect(page.locator('.score-header')).toContainText('Control hidden')
+    }
+  }
+  expect(unexpected).toEqual([])
+})
+
+test('a mismatched sample mask leaves uploads available and allows retry', async ({ page }) => {
+  await page.route('**/samples/glioma-mask.png', route => route.fulfill({
+    path: 'public/samples/meningioma-mask.png', contentType: 'image/png',
+  }), { times: 1 })
+  await page.goto('/experiments')
+  await expect(page.getByRole('alert')).toContainText('Could not load the examples')
+  await page.getByLabel('MRI file').setInputFiles(grayscale(64))
+  await expect(page.locator('.scan-heading')).toContainText('64 × 64')
+  await page.getByRole('button', { name: 'Examples' }).click()
+  await expect(page.locator('.exp-samples button')).toHaveCount(3)
+  await expect(page.locator('.scan-heading')).toContainText('512 × 512')
+})
+
 test('rejects altered weights before producing scores', async ({ page }) => {
   await page.route('**/models/A1.onnx', (route) => route.fulfill({ body: 'invalid' }))
   await page.goto('/experiments')
-  await page.getByLabel('MRI file').setInputFiles(grayscale(64))
   await page.getByText('Run Prediction').click()
   await expect(page.getByRole('alert')).toContainText('Model verification failed')
   await expect(page.locator('.score-header')).toHaveCount(0)

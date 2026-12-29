@@ -1,15 +1,25 @@
 import { expect, test } from '@playwright/test'
+import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
+import samples from '../src/experiments/samples.json' with { type: 'json' }
 
-test('the production build excludes development figures', () => {
+test('the production build excludes local figures and contains only verified sample PNGs', () => {
+  const expected = new Map(Object.entries(samples).map(([name, hash]) => ['samples/' + name, hash]))
+  expect(expected.size).toBe(6)
   for (const asset of readdirSync('dist', { recursive: true, encoding: 'utf8' })) {
-    expect(asset).not.toMatch(/examples\.local|slices.*\.json$|(?:glioma|meningioma|pituitary-tumor).*\.png$/i)
+    expect(asset).not.toMatch(/examples\.local|slices.*\.json$/i)
+    if (/\.png$/i.test(asset)) {
+      const hash = createHash('sha256').update(readFileSync('dist/' + asset)).digest('base64')
+      expect(expected.get(asset)).toBe('sha256-' + hash)
+      expected.delete(asset)
+    }
     if (asset.endsWith('.js')) {
       const code = readFileSync('dist/' + asset, 'utf8')
       expect(code).not.toMatch(/examples\.local\/[\w-]+\.(png|json)/)
       expect(code).not.toMatch(/data:image\/png;base64,[A-Za-z0-9+/]{8000}/)
     }
   }
+  expect(expected.size).toBe(0)
 })
 
 test('the 3D story loads, pauses, reverses and cleans up on navigation', async ({ page }) => {

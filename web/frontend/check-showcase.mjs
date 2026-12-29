@@ -5,7 +5,17 @@ import { strict as assert } from 'node:assert'
 
 // Vite copies public/ verbatim. Reject unexpected files even if nothing imports them.
 const required = new Set(['index.html', 'brain.svg', 'brain.webp', 'anatomy.glb', 'sections.webp'])
-const { sha256 } = JSON.parse(readFileSync('src/experiments/manifest.json', 'utf8'))
+const { sha256, catalog } = JSON.parse(readFileSync('src/experiments/manifest.json', 'utf8'))
+const samples = JSON.parse(readFileSync('src/experiments/samples.json', 'utf8'))
+for (const label of catalog.class_order) {
+  for (const suffix of ['.png', '-mask.png']) {
+    const name = label.replaceAll(' ', '-') + suffix
+    const path = 'samples/' + name
+    const hash = createHash('sha256').update(readFileSync(join('dist', path))).digest('base64')
+    assert.equal('sha256-' + hash, samples[name], 'Unverified sample: ' + name)
+    required.add(path)
+  }
+}
 for (const model of ['A1', 'A2', 'B1', 'B2']) {
   const path = 'models/' + model + '.onnx'
   assert.equal(
@@ -17,7 +27,7 @@ for (const model of ['A1', 'A2', 'B1', 'B2']) {
   required.add(path)
 }
 for (const name of readdirSync('dist', { recursive: true, encoding: 'utf8' })) {
-  if (name === 'models' || name === 'assets' || required.delete(name)) continue
+  if (name === 'models' || name === 'samples' || name === 'assets' || required.delete(name)) continue
   assert.match(name, /^assets\/[\w.-]+\.(js|css|woff2?|wasm)$/, 'Unexpected public asset: ' + name)
   if (!/\.(js|css)$/.test(name)) continue
   const code = readFileSync(join('dist', name), 'utf8')

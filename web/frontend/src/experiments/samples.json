@@ -1,0 +1,8 @@
+{
+  "meningioma.png": "sha256-WL0GxnAMGYw4bKFNoQA/atLQ4sn9WO7egIv9I1FbH0g=",
+  "meningioma-mask.png": "sha256-YLLWzJhThu5qh/Tzn8v4zZXVZ1Kn/ulq29ErFf4bFHI=",
+  "glioma.png": "sha256-KnBsx72q7iMRnjXb3Gida7zGrS2VN62A0XEQbq5nhoc=",
+  "glioma-mask.png": "sha256-ejumpJMIgVTC+PCxXu2NBLBy6auM5vIwh3t0yuUfaJM=",
+  "pituitary-tumor.png": "sha256-k9981hIuPGZgKhUuJKIuwlbwNqhU9tZ+RfK+VhLF474=",
+  "pituitary-tumor-mask.png": "sha256-RQ7ZPZZNCxvyMN6T9R2ick5yiGGDvIGwYFxegBuEq9c="
+}

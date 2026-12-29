@@ -6,7 +6,7 @@ import { Link, useLocation } from 'react-router'
 import { examples } from '../components/Slice'
 import { ExperimentScan } from '../experiments/ExperimentScan'
 import { Scores } from '../experiments/Scores'
-import { api, preview, readUpload, title } from '../experiments/api'
+import { api, browserExamples, preview, readUpload, title } from '../experiments/api'
 import type { Catalog, ExampleInfo, Heatmap, Input, Model, Occlusion, Prediction, Upload, View } from '../experiments/api'
 import '../styles/lab.css'
 import '../styles/experiments.css'
@@ -45,7 +45,7 @@ export default function Experiments() {
   const activeROI = current ? current.roi_xywh : (models.length && models.every(name => name.startsWith('B')) ? input?.roi : null)
   const hasMask = Boolean(input?.roi)
   const enabled = !busy && Boolean(catalog)
-  const custom = input && 'image_base64' in input.source ? input.source : null
+  const custom = uploadMode && input && 'image_base64' in input.source ? input.source : null
 
   async function perform(message: string, work: (signal: AbortSignal) => Promise<void>) {
     request.current?.abort()
@@ -63,14 +63,22 @@ export default function Experiments() {
   }
 
   useEffect(() => {
-    perform('Connecting', async signal => {
+    perform(localWorkspace ? 'Connecting' : 'Loading examples', async signal => {
       const [config, list] = await Promise.all([
-        api<Catalog>('models', signal), api<ExampleInfo[]>('examples', signal),
+        api<Catalog>('models', signal), localWorkspace ? api<ExampleInfo[]>('examples', signal) : null,
       ])
       if (signal.aborted) return
-      const available = approvedExamples(list)
-      const selected = available.find(item => item.name === state?.example) ?? available[0]
       setCatalog(config)
+      let available: Input[]
+      try {
+        available = list ? approvedExamples(list) : await browserExamples(config.class_order, signal)
+      } catch {
+        if (signal.aborted) return
+        setUploadMode(true)
+        throw Error('Could not load the examples. Choose Examples to retry or upload your own MRI.')
+      }
+      if (signal.aborted) return
+      const selected = available.find(item => item.name === state?.example) ?? available[0]
       setInputs(available)
       selectInput(selected ?? null)
       setUploadMode(!selected)
@@ -175,21 +183,21 @@ export default function Experiments() {
       <div className="exp-layout">
         <fieldset className="exp-setup" disabled={!enabled}>
           <legend>MRI input</legend>
-          {!localWorkspace && <p className="experiment-note">Files stay on this device. The first run downloads the runtime and selected models.</p>}
-          {localWorkspace && <div className="exp-tabs">
-            <button type="button" aria-pressed={!uploadMode} disabled={!inputs.length} onClick={() => {
+          <div className="exp-tabs">
+            <button type="button" aria-pressed={!uploadMode} disabled={localWorkspace && !inputs.length} onClick={() => {
+              if (!inputs.length) { setRetry(value => value + 1); return }
               if (uploadMode) { setUploadMode(false); selectInput(inputs[0]) }
             }}>Examples</button>
             <button type="button" aria-pressed={uploadMode} onClick={() => {
               if (!uploadMode) { setUploadMode(true); selectInput(null) }
             }}>Upload</button>
-          </div>}
+          </div>
           {!uploadMode ? <div className="exp-samples">
             {inputs.map(item => <button key={item.name} type="button" aria-label={item.name} title={item.name}
               aria-pressed={item === input} onClick={() => selectInput(item)}>
               <img src={item.image} alt="" />
             </button>)}
-            {input && <span className="sample-label">{input.name}</span>}
+            {input && <span className="sample-label" aria-live="polite">{input.name} · Expert mask</span>}
           </div> : <div className="exp-upload">
             <input hidden ref={upload} aria-label="MRI file" type="file" accept=".png,.jpeg,.jpg,image/png,image/jpeg"
               onChange={e => { updateFiles(e.target.files); e.target.value = '' }} />
@@ -235,10 +243,10 @@ export default function Experiments() {
         </fieldset>
         <div className="exp-workspace" ref={workspace}>
           <div className="scan-panel">
-            {input ? <ExperimentScan key={input.name + model + view} input={input} crop={activeROI ?? null}
+            {input ? <ExperimentScan key={input.name + model + view} input={input} example={!uploadMode} crop={activeROI ?? null}
               view={view} heat={heat} occlusion={occlusion} /> :
               <div className="exp-empty"><ScanLine /><h2>{uploadMode ? 'Choose an MRI slice' : 'MRI preview'}</h2>
-                <p>{uploadMode ? 'Select a de-identified grayscale PNG or JPEG. Add an aligned mask to compare all four models or hide the tumor.' : 'Connect to the local API to begin.'}</p>
+                <p>{uploadMode ? 'Select a de-identified grayscale PNG or JPEG. Add an aligned mask to compare all four models or hide the tumor.' : localWorkspace ? 'Connect to the local API to begin.' : 'Choose an example with an expert mask.'}</p>
               </div>}
             {current && <div className="analysis-tools">
               <button type="button" aria-pressed={view === 'original'} disabled={!!busy} onClick={() => setView('original')}>Original</button>
@@ -264,6 +272,7 @@ export default function Experiments() {
               <h2>What changes when you hide the tumor?</h2>
               <p>Run A1 or A2 on a whole slice. Hide the tumor, then compare the score with a control that hides the same number of pixels elsewhere.</p>
               <p>Choose multiple models to compare their predictions on the same slice.</p>
+              {!localWorkspace && <p>Files stay on this device. The first run downloads the runtime and selected models.</p>}
               <Link to="/models" className="text-link">Explore the models</Link>
             </div>}
           </fieldset>

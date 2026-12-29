@@ -18,11 +18,15 @@ To verify the snapshot locally, run `.venv/bin/python -B -m web.prepare_results 
 
 ## Run an experiment in the browser
 
-Open **Experiments** in the Vercel build or [preview it locally](DEPLOYMENT.md#local-rehearsal). Look for **On device · ONNX**. Select a de-identified grayscale PNG or JPEG, then choose A1 or A2 and run a prediction. Add an aligned expert mask to enable B1, B2 and the masking experiment. Select a class score to explore Grad-CAM. The recorded experiment remains available separately under `/experiments/recorded`.
+Open **Experiments** in the Vercel build or [preview it locally](DEPLOYMENT.md#local-rehearsal). Look for **On device · ONNX**. Under **Examples**, choose meningioma, glioma or pituitary tumor. Each slice includes its expert mask. Choose **Select all** and **Compare 4 models**. Choose a class score and **Grad-CAM** to inspect attribution. With A1 or A2, try **Hide tumor**, then **Control**. The recorded experiment remains available separately under `/experiments/recorded`.
+
+Choose **Upload** to use your own de-identified grayscale PNG or JPEG. A1 and A2 work with the image alone. Add an aligned expert mask to enable B1, B2 and the masking experiment. Switching input clears previous results.
 
 Use a single non-interlaced 8-bit or 16-bit grayscale PNG or an 8-bit grayscale JPEG. Each side must be 9–512 pixels and each file at most 1 MiB. Remove EXIF metadata, transparency and animation. A mask must be a nonempty grayscale PNG of matching dimensions with values 0 and 1 or 0 and 255. One-bit masks are supported. Verify alignment yourself. Prefer lossless PNG because JPEG compression and decoder differences can change scores.
 
 The browser uses the same normalization and crop policy as the Python workspace. It loads the selected weights on demand. The display window never feeds the model. These research scores cannot establish whether a tumor exists or guide diagnosis.
+
+The three downloadable pairs in `frontend/public/samples/` come from [Jun Cheng's Brain Tumor Dataset](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). They are training examples. The native 16-bit grayscale PNGs and one-bit masks contain only pixels. To reproduce these files and `frontend/src/experiments/samples.json` locally, run `.venv/bin/python -B -m web.export_samples` from the repository root. This verifies the development baseline, reuses the fixed selection in `web/examples.py` and checks that PNG encoding preserves every value. No export step is needed on Vercel.
 
 ## Run a local experiment with FastAPI
 
