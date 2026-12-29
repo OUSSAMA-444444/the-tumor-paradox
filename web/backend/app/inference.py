@@ -10,6 +10,7 @@ from fastapi import HTTPException
 
 from scripts.evaluate_phase7 import load_phase7_models
 from src.data.pipeline import PreprocessingPipeline
+from src.data.roi import tight_tumor_box
 from src.evaluation.metrics import CLASS_ORDER
 from src.evaluation.phase7 import CONDITIONS, grad_cam, matched_control, zero_occlusion
 from web.examples import development_examples
@@ -114,7 +115,9 @@ class Runtime:
                 key: self._predict(request.model, pixels, None, sample.development)
                 for key, pixels in zip(CONDITIONS, images, strict=True)
             }
+        box = tight_tumor_box(control)
         return OcclusionResult(
             **results, control_mask_png_base64=png_base64(control.astype(np.uint8) * 255),
+            control_xywh=(box.left, box.top, box.shape[1], box.shape[0]),
             pixels_per_mask=int(mask.sum()),
         )

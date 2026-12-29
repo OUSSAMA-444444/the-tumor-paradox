@@ -17,7 +17,7 @@ const chapters = [
     label: 'The experiment',
     title: 'Hide the tumor. Ask again.',
     detail: 'We cover the region outlined by an expert and run the same classifier again. How much does its score change?',
-    note: 'For comparison, we also cover an equally large patch of tissue outside the tumor.',
+    note: 'For comparison, we also cover an equal number of foreground pixels outside the tumor.',
   },
   {
     label: 'The explanation',
@@ -117,7 +117,7 @@ export function Home() {
           <Link className="action" to="/mri-lab">Explore MRI Lab <ArrowRight /></Link>
           <Link className="text-link" to="/experiments">Run an Experiment <ArrowRight /></Link>
         </div>
-        <p>Live predictions are in development.</p>
+        <p>Explore the three tumor classes with the local research models.</p>
         <small>Illustrative 3D anatomy adapted from the <a href="https://github.com/StarKnightt/brain-explorer/blob/master/THIRD_PARTY_NOTICES.md">Brain Explorer atlas</a>.
           The simulated tumor and cross-sections are separate from the study scans.</small>
       </section>

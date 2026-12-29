@@ -45,7 +45,7 @@ for (const [width, height] of [[1440, 900], [1280, 720], [1024, 600], [768, 1024
 test('reduced motion and direct route entry', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/experiments')
-  await expect(page.getByText(/Live predictions are unavailable/)).toBeVisible()
+  await expect(page.getByText(/cannot determine whether a tumor is present/)).toBeVisible()
   await page.getByRole('link', { name: 'Home', exact: true }).click()
   await expect(page.locator('.explore svg')).toHaveCSS('animation-name', 'none')
   await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto')

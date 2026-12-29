@@ -3,13 +3,7 @@ export const repository = 'https://github.com/OUSSAMA-444444/the-tumor-paradox'
 export const sections = [
   { path: '/mri-lab', title: 'MRI Lab' },
   { path: '/models', title: 'Models' },
-  {
-    path: '/experiments',
-    title: 'Experiments',
-    question: 'What changes when the tumor is hidden?',
-    detail: 'We compare the same whole-image model on three views. One shows the original slice, one hides the tumor and one hides an equally sized patch of surrounding tissue.',
-    scope: 'Live predictions are unavailable on this page. These models classify three tumor types and cannot determine whether a tumor is present.',
-  },
+  { path: '/experiments', title: 'Experiments' },
   {
     path: '/results',
     title: 'Results',

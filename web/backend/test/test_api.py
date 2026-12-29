@@ -59,7 +59,7 @@ class ApiTest(Client):
         schema = (await self.client.get("/api/openapi.json")).json()
         for route in ("health", "models", "examples"):
             self.assertIn("get", schema["paths"]["/api/" + route])
-        for route in ("predict", "compare", "gradcam", "occlusion"):
+        for route in ("preview", "predict", "compare", "gradcam", "occlusion"):
             post = schema["paths"]["/api/" + route]["post"]
             self.assertIn("requestBody", post)
             self.assertTrue({"200", "413", "415", "422", "503"} <= post["responses"].keys())
@@ -129,6 +129,8 @@ class LocalIntegration(Client):
                 original = await self.request("predict", {"model": name, "source": source})
                 self.assertEqual(original["probabilities"], result["original"]["probabilities"])
                 control = pixels(result["control_mask_png_base64"]) != 0
+                left, top, width, height = result["control_xywh"]
+                self.assertEqual(control[top:top+height, left:left+width].sum(), control.sum())
                 sample = app.state.runtime.examples["meningioma"]
                 self.assertEqual(control.sum(), sample.mask.sum())
                 self.assertFalse((sample.mask & control).any())
@@ -145,6 +147,14 @@ class LocalIntegration(Client):
         await self.request("occlusion", {"model": "A1", "source": source}, 422)
         await self.request("compare", {"models": ["A1", "B1"], "source": source}, 422)
         good = {**source, "mask_base64": png_base64(mask)}
+        display = await self.request("preview", good)
+        self.assertEqual(display["roi_xywh"], [8, 7, 28, 21])
+        np.testing.assert_array_equal(pixels(display["mask_png_base64"]), mask)
+        self.assertEqual(pixels(display["image_png_base64"]).shape, grid.shape)
+        self.assertIsNone((await self.request("preview", source))["roi_xywh"])
+        await self.request("preview", {**source, "mask_base64": png_base64(mask[:40])}, 422)
+        await self.request("preview", {"image_base64": "not-base64"}, 422)
+        await self.request("preview", {"example": "glioma"}, 422)
         result = await self.request("predict", {"model": "B1", "source": good})
         self.assertEqual(result["roi_xywh"], [8, 7, 28, 21])
         self.assertEqual(result["input_shape"], [1, 21, 28])

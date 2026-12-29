@@ -28,6 +28,15 @@ class Upload(StrictInput):
     )
 
 
+class Preview(BaseModel):
+    width: int
+    height: int
+    image_png_base64: str
+    mask_png_base64: str | None
+    fill: int
+    roi_xywh: tuple[int, int, int, int] | None
+
+
 class Predict(StrictInput):
     model: ModelId
     source: ExampleInput | Upload
@@ -111,4 +120,5 @@ class OcclusionResult(BaseModel):
     tumor_occluded: Prediction
     matched_control: Prediction
     control_mask_png_base64: str
+    control_xywh: tuple[int, int, int, int]
     pixels_per_mask: int

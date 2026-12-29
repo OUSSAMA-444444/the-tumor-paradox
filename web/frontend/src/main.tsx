@@ -12,6 +12,7 @@ import { sections } from './navigation'
 
 const MriLab = lazy(() => import('./pages/MriLab'))
 const Models = lazy(() => import('./pages/Models'))
+const Experiments = lazy(() => import('./pages/Experiments'))
 
 function App() {
   const { pathname, key } = useLocation()
@@ -40,6 +41,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/mri-lab" element={<Suspense fallback={<p className="chapter">Loading MRI Lab…</p>}><MriLab /></Suspense>} />
           <Route path="/models" element={<Suspense fallback={<p className="chapter">Loading models…</p>}><Models /></Suspense>} />
+          <Route path="/experiments" element={<Suspense fallback={<p className="chapter">Loading experiments…</p>}><Experiments /></Suspense>} />
           {sections.filter(section => 'question' in section).map(section => (
             <Route key={section.path} path={section.path} element={<Section section={section} />} />
           ))}

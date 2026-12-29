@@ -11,10 +11,11 @@ from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers, MutableHeaders
 import torch
 
+from .images import preview
 from .inference import Runtime
 from .schemas import (
     ApiError, Catalog, Compare, Example, Explain, Health, Heatmap, Occlude, OcclusionResult,
-    Predict, Prediction,
+    Predict, Prediction, Preview, Upload,
 )
 
 DEFAULT_ARCHIVE = Path.home() / "tumor-paradox-phase7" / "recovered-final-checkpoints.zip"
@@ -131,6 +132,13 @@ def models() -> Catalog:
 def examples() -> list[Example]:
     """List the three local development examples, excluding all private identifiers."""
     return runtime().example_info
+
+
+@uploads.post("/preview")
+def upload_preview(body: Upload) -> Preview:
+    """Validate an upload and return native display PNGs without running a model."""
+    engine = runtime()
+    return preview(body, engine.min_std, engine.margins["B1"])
 
 
 @uploads.post("/predict")

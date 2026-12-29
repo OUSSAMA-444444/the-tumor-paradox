@@ -12,7 +12,7 @@ from src.data.loader import validate_binary_mask
 from src.data.normalization import NormalizationError, normalize_foreground
 from src.data.roi import extract_roi
 from src.models import PRACTICAL_MINIMUM
-from .schemas import Upload
+from .schemas import Preview, Upload
 
 
 def png_base64(pixels: np.ndarray) -> str:
@@ -72,7 +72,7 @@ def prepare(image, mask, min_std, *, development):
     return Slice(normalized.image, normalized.foreground, mask, development)
 
 
-def uploaded(source: Upload, min_std: float) -> Slice:
+def _decode_upload(source: Upload):
     image = decode(source.image_base64)
     mask = None
     if source.mask_base64 is not None:
@@ -85,7 +85,32 @@ def uploaded(source: Upload, min_std: float) -> Slice:
             raise HTTPException(422, "The mask must be binary and match the MRI dimensions.") from None
         if not mask.any():
             raise HTTPException(422, "The tumor mask is empty.")
+    return image, mask
+
+
+def _prepare_upload(image, mask, min_std: float) -> Slice:
     try:
         return prepare(image, mask, min_std, development=False)
     except NormalizationError:
         raise HTTPException(422, "The image needs nonzero foreground with varying intensity.") from None
+
+
+def uploaded(source: Upload, min_std: float) -> Slice:
+    return _prepare_upload(*_decode_upload(source), min_std)
+
+
+def preview(source: Upload, min_std: float, margin: int) -> Preview:
+    """Return display-only pixels from the same validated decoder used for prediction."""
+    image, mask = _decode_upload(source)
+    sample = _prepare_upload(image, mask, min_std)
+    box = None
+    if mask is not None:
+        _, box = sample.model_input(margin)
+    window = float(np.percentile(image, 99.9)) or float(image.max())
+    display = np.clip(np.rint(image.astype(np.float64) * (255 / window)), 0, 255)
+    fill = np.clip(np.rint(image[sample.foreground].mean() * (255 / window)), 0, 255)
+    return Preview(
+        width=image.shape[1], height=image.shape[0], fill=int(fill), roi_xywh=box,
+        image_png_base64=png_base64(display.astype(np.uint8)),
+        mask_png_base64=None if mask is None else png_base64(mask.astype(np.uint8) * 255),
+    )

@@ -1,8 +1,18 @@
 # The Tumor Paradox web platform
 
-Web Phase 5 connects the verified frozen checkpoints to the local FastAPI service. The [model explorer](http://127.0.0.1:5173/models) displays the selected checkpoint's status in development. [MRI Lab](http://127.0.0.1:5173/mri-lab) remains a display tool. Predictions, comparisons, Grad-CAM and matched occlusion are available through the API. The interactive Experiments page belongs to Phase 6.
+Web Phase 6 connects [Experiments](http://127.0.0.1:5173/experiments) to the local FastAPI service. The [model explorer](http://127.0.0.1:5173/models) displays checkpoint status in development. [MRI Lab](http://127.0.0.1:5173/mri-lab) lets you inspect a development slice before carrying it into Experiments.
 
 Research prototype — not for clinical diagnosis. The models score three known tumor types on one slice. They cannot determine whether a tumor is present. Scores are uncalibrated. All three development examples were included in final training and provide no independent evidence of performance.
+
+## Run a local experiment
+
+1. Start both services below. Prepare the three local previews if needed. Select an example or open **Upload** and drop or browse for a compatible de-identified file. The browser sends the file to the local API for validation and a display preview. Replacing or removing an input clears previous results.
+2. Choose one or more models. B1 and B2 require an expert mask. Use **Add expert mask** for an uploaded slice. The preview checks binary values and dimensions. You must confirm that the annotation actually corresponds to the slice.
+3. Click **Run Prediction** or compare the selected models. Select an individual prediction in the comparison list to inspect its scores, input and forward time. The examples include their known dataset label alongside the image.
+4. Choose a class bar and **Grad-CAM** to inspect attribution for that class on the original input. ROI models show their exact crop. The color scale is relative to each map. A highlighted region alone cannot prove that it caused the prediction.
+5. With A1 or A2 and an expert mask, choose **Hide tumor**. Drag the divider or use its arrow keys. Select **Control** to inspect the matched perturbation. Choose a class score to compare it across all three conditions. Changes are measured in percentage points against the original score. A single response to masking cannot establish general reliance on the tumor.
+
+The [separate tumor-presence proposal](TUMOR_PRESENCE_PROPOSAL.md) outlines the data and validation needed for a future detector. No presence model is enabled.
 
 ## Explore a slice
 
@@ -55,10 +65,11 @@ curl -fsS http://127.0.0.1:8000/api/compare \
 | GET `/api/health` | None | Service liveness and inference readiness |
 | GET `/api/models` | None | Device, class order, model IDs, input types, ROI margins, pooling, epoch and parameter counts |
 | GET `/api/examples` | None | Public example IDs, labels, native dimensions, partition and mask availability |
+| POST `/api/preview` | Upload fields at the JSON root | Validated display PNG, dimensions, optional binary mask PNG, ROI bounds and foreground fill intensity. No model runs |
 | POST `/api/predict` | `model` and `source` | Predicted class, probabilities, input shape, ROI coordinates, source kind and forward time in milliseconds |
 | POST `/api/compare` | Two to four distinct IDs in `models` and one `source` | Predictions in request order. Missing ROI annotations invalidate the whole request |
 | POST `/api/gradcam` | `model`, `source` and optional class name in `target` | Prediction and relative 8-bit grayscale PNG in base64. The target defaults to the predicted class. Use the ROI offset to align cropped maps |
-| POST `/api/occlusion` | A1 or A2 in `model` and a masked `source` | Original, tumor-hidden and control scores, control mask PNG in base64 and equal mask area |
+| POST `/api/occlusion` | A1 or A2 in `model` and a masked `source` | Original, tumor-hidden and control scores, control mask PNG in base64, its bounds and equal mask area |
 
 Send JSON with one source. Use `{"example":"meningioma"}`, `{"example":"glioma"}` or `{"example":"pituitary-tumor"}` for approved images. The API uses original verified pixels, separately from the viewer previews. Alternatively, supply `image_base64` and an optional `mask_base64` inside `source`. Encode complete file bytes without a data URL prefix. Keep identifying information out of images, metadata, URLs and requests.
 
@@ -88,7 +99,7 @@ The local adaptation in `frontend/public/anatomy.glb` combines the cortical regi
 
 ## Verification
 
-Run the following from the repository root. The browser suite builds the production bundle, starts a temporary preview on port 5182 and uses the installed Google Chrome browser. It checks navigation, focus, responsive layout, WebGL rendering, pause, scroll reversal, static fallbacks, viewer controls, model dimensions and the exclusion of local examples. Only the development server proxies the API.
+Run the following from the repository root. The browser suite builds the production bundle, starts a temporary preview on port 5182 and uses the installed Google Chrome browser. It checks navigation, focus, responsive layout, WebGL rendering, pause, scroll reversal, static fallbacks, viewer controls, model dimensions and the exclusion of local examples. Both Vite development and preview servers proxy the local API. Only the development server includes the approved MRI previews. The optional integration tests exercise real predictions and explanations on those examples and validate synthetic uploads in memory.
 
 ```bash
 .venv/bin/python -m unittest discover -s web/backend/test -v
@@ -96,6 +107,8 @@ Run the following from the repository root. The browser suite builds the product
 TUMOR_TEST_LOCAL=1 .venv/bin/python -B -m unittest discover -s web/backend/test -v
 cd web/frontend
 npm test -- --workers=1
+# With Vite on port 5173, the verified API running and local examples prepared.
+TUMOR_TEST_LOCAL=1 npm test -- --workers=1
 ```
 
 ## Design and extension points
