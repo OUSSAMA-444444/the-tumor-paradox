@@ -19,8 +19,9 @@
 .site-header nav {
   display: flex;
   align-items: center;
-  gap: clamp(24px, 4.1vw, 90px);
-  font-size: clamp(15px, 1.3vw, 21px);
+  color: #d3e2f4;
+  gap: clamp(24px, 3.6vw, 74px);
+  font-size: clamp(15px, 1.22vw, 20px);
   font-weight: 500;
 }
 nav a { position: relative; display: flex; align-items: center; min-height: 44px; }
@@ -28,19 +29,19 @@ nav a::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 3px;
+  height: 2px;
   background: var(--cyan);
   transform: scaleX(0);
   transition: transform .24s;
 }
 nav a[aria-current]::after, nav a:hover::after { transform: scaleX(1); }
-nav a[aria-current] { text-shadow: 0 0 .5px; }
+nav a[aria-current] { color: white; }
 .github, .menu-toggle { width: 44px; height: 44px; display: grid; place-items: center; }
 .github:hover, .menu-toggle:hover { color: var(--cyan); }
 .github svg { width: clamp(25px, 2.2vw, 36px); }
 .menu-toggle { display: none; }
 
-main { animation: reveal .4s ease-out; }
+main { animation: reveal .28s ease-out; }
 @keyframes reveal { from { opacity: .25; } to { opacity: 1; } }
 .opening {
   position: relative;
@@ -52,23 +53,23 @@ main { animation: reveal .4s ease-out; }
 .anatomy {
   position: absolute;
   left: 50%;
-  top: 40%;
+  top: 38%;
   transform: translate(-50%, -50%);
-  width: min(94vw, max(626px, 107svh));
+  width: min(93vw, 94svh);
   height: auto;
   mix-blend-mode: screen;
   mask-image: radial-gradient(ellipse closest-side, #000 88%, transparent 110%);
 }
 .title-block {
   position: absolute;
-  bottom: max(14.5%, 104px);
+  bottom: max(15.5%, 98px);
   inset-inline: 0;
   text-shadow: 0 4px 26px #02060da6;
 }
-.title-block h1 { font-size: min(8.7vw, max(72px, 13svh)); line-height: 1.05; letter-spacing: -.035em; word-spacing: .045em; }
+.title-block h1 { font-size: min(8.55vw, 12svh); line-height: 1.06; font-weight: 750; letter-spacing: -.039em; }
 .title-block p {
-  margin: .16em auto 0;
-  font: 550 min(2.6vw, max(23px, 4.1svh))/1.28 var(--display);
+  margin: .35em auto 0;
+  color: #d3e2f4; font: 520 min(2.55vw, 3.65svh)/1.28 var(--display);
   letter-spacing: -.025em;
 }
 .explore {
@@ -86,7 +87,7 @@ main { animation: reveal .4s ease-out; }
   place-items: center;
   width: clamp(42px, 5.2svh, 56px);
   aspect-ratio: 1;
-  border: 1px solid;
+  border: 1px solid #a2b3c78c;
   border-radius: 50%;
 }
 .explore:hover { color: var(--cyan); }
@@ -131,23 +132,24 @@ footer { min-height: 72px; border-top: 1px solid var(--line); display: grid; pla
     overflow: auto;
     padding: 12px var(--gutter) 24px;
     background: var(--night);
+    animation: reveal .18s ease-out;
     box-shadow: 0 1px var(--line), 0 20px 48px #02060d99;
   }
   nav a::after { width: 28px; height: 2px; transform-origin: left; }
 }
 @media (max-aspect-ratio: 1/1) {
   .anatomy { width: min(125vw, 99svh); top: 38%; }
-  .title-block { top: 67%; bottom: auto; }
+  .title-block { top: 64%; bottom: auto; }
   .title-block h1 { font-size: 9.2vw; }
-  .title-block p { font-size: 3.6vw; margin-top: .6em; }
+  .title-block p { font-size: 3.4vw; margin-top: .5em; }
   .explore { bottom: 5%; }
 }
 @media (max-width: 600px) {
   .brand { font-size: clamp(16px, 4.9vw, 22px); }
   .site-header { padding-right: 10px; }
-  .anatomy { width: min(131vw, max(490px, 83svh)); top: 36%; }
-  .title-block { top: 62%; bottom: auto; padding: 0 12px; }
-  .title-block h1 { font-size: 9.25vw; }
+  .anatomy { width: min(131vw, 78svh); top: 34%; }
+  .title-block { top: 61%; bottom: auto; padding: 0 12px; }
+  .title-block h1 { font-size: 9.75vw; }
   .title-block p { font-size: clamp(18px, 4.9vw, 24px); max-width: 27ch; text-wrap: balance; }
   .explore { bottom: 4%; }
 }
@@ -169,4 +171,8 @@ footer { min-height: 72px; border-top: 1px solid var(--line); display: grid; pla
   .title-block p { font-size: min(3vw, 5svh); max-width: 27ch; margin-top: .55em; text-wrap: balance; }
   .explore { left: 72.5%; bottom: 8%; display: flex; white-space: nowrap; }
   .explore span { width: 34px; }
+}
+@media (max-width: 600px) and (max-aspect-ratio: 3/5) and (min-height: 660px) {
+  .title-block { top: 59%; }
+  .title-block h1 { font-size: min(14.5vw,7.3svh); line-height: 1; text-wrap: balance; }
 }

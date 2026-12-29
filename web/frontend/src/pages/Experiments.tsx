@@ -186,6 +186,7 @@ export default function Experiments() {
               aria-pressed={item === input} onClick={() => selectInput(item)}>
               <img src={item.image} alt="" />
             </button>)}
+            {input && <span className="sample-label">{input.name}</span>}
           </div> : <div className="exp-upload">
             <input hidden ref={upload} aria-label="MRI file" type="file" accept=".png,.jpeg,.jpg,image/png,image/jpeg"
               onChange={e => { updateFiles(e.target.files); e.target.value = '' }} />
@@ -215,12 +216,14 @@ export default function Experiments() {
               setModels(catalog!.models.filter(m => hasMask || m.input_kind === 'whole').map(m => m.id))
             }}>Select all</button>
           </div>
-          {catalog?.models.map(item => <button className="exp-model" type="button" key={item.id}
-            disabled={item.input_kind === 'roi' && !hasMask} aria-pressed={models.includes(item.id)} onClick={() => selectModel(item.id)}>
-            <strong>{item.id}</strong>
-            <span>{item.input_kind === 'whole' ? 'Whole MRI' : 'Tumor ROI'}<small>{item.pooling === 'aap' ? 'Global average' : 'Spatial pyramid'}</small></span>
-            <i>{models.includes(item.id) && <Check />}</i>
-          </button>)}
+          <div className="exp-model-list">
+            {catalog?.models.map(item => <button className="exp-model" type="button" key={item.id}
+              disabled={item.input_kind === 'roi' && !hasMask} aria-pressed={models.includes(item.id)} onClick={() => selectModel(item.id)}>
+              <strong>{item.id}</strong>
+              <span>{item.input_kind === 'whole' ? 'Whole MRI' : 'Tumor ROI'}<small>{item.pooling === 'aap' ? 'Global average' : 'Spatial pyramid'}</small></span>
+              <i>{models.includes(item.id) && <Check />}</i>
+            </button>)}
+          </div>
           <button type="button" className="action run-model" disabled={!input || !models.length} onClick={run}>
             {busy ? <><LoaderCircle className="exp-spin" />{busy}…</> :
               <><Play />{models.length > 1 ? 'Compare ' + models.length + ' models' : 'Run Prediction'}</>}

@@ -43,7 +43,7 @@ export function Scores({ predictions, active, view, occlusion, selectedClass, on
       {Object.entries(visible.probabilities).map(([label, score]) => <button key={label} type="button"
         aria-pressed={label === selectedClass} onClick={() => onClass(label)} title={(score*100).toPrecision(5) + '%'}>
         <span>{title(label)}</span><span>{percent(score)}</span>
-        <span className="track"><i style={{ width: score * 100 + '%' }}/></span>
+        <span className="track"><i style={{ transform: `scaleX(${score})` }}/></span>
       </button>)}
     </div>
     {!occlusion && <p className="experiment-note">Select a score to inspect that class with Grad-CAM or track it across views.</p>}

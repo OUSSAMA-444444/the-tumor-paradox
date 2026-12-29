@@ -101,8 +101,10 @@ export default function MriLab() {
           <h3>{views[mode]}</h3>
           <p>{explanation[mode]}</p>
           <p className="lab-limit">{real ? 'Labels come from the dataset. ' : ''}No model predictions are shown.</p>
-          {real && <Link className="text-link" to="/experiments" state={{example: sample.name}}>Run an experiment <ArrowRight /></Link>}
-          <Link className="text-link" to="/models" state={{example: sample.name}}>Explore models <ArrowRight /></Link>
+          <div className="lab-actions">
+            {real && <Link className="action" to="/experiments" state={{example: sample.name}}>Run an experiment <ArrowRight /></Link>}
+            <Link className="text-link" to="/models" state={{example: sample.name}}>Explore models <ArrowRight /></Link>
+          </div>
         </aside>
       </div>
       <p className="lab-credit">{real ? <>

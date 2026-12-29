@@ -67,3 +67,47 @@ for (const mode of ['reduced motion', 'no WebGL'] as const) {
     await expect(page.locator('#project-title')).toBeInViewport()
   })
 }
+
+test('brain rotation supports drag, keyboard and buttons while paused', async ({ page }) => {
+  await page.goto('/')
+  const rotation = page.getByRole('slider', { name: 'Rotate brain illustration' })
+  await expect(rotation).toBeVisible({ timeout: 12000 })
+  await page.getByRole('button', { name: 'Pause animation' }).click()
+  const box = (await rotation.boundingBox())!
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 100, y)
+  await page.mouse.up()
+  await expect(rotation).toHaveAttribute('aria-valuenow', '24')
+  await rotation.press('ArrowLeft')
+  await expect(rotation).toHaveAttribute('aria-valuenow', '19')
+  await rotation.press('Home')
+  await expect(rotation).toHaveAttribute('aria-valuenow', '-58')
+  await rotation.press('Escape')
+  await page.getByRole('button', { name: 'Rotate right' }).click()
+  await expect(rotation).toHaveAttribute('aria-valuenow', '15')
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  await expect(rotation).toBeFocused()
+  await expect(rotation).toHaveAttribute('aria-valuenow', '0')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(rotation).toHaveCount(0)
+  await expect(page.locator('.anatomy')).toHaveCSS('opacity', '1')
+})
+
+test('direct chapter links preserve the reading position on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#study')
+  await expect(page.locator('#study')).toBeFocused()
+  await expect(page.getByRole('link', {name: 'Inspect an MRI slice'})).toBeInViewport()
+  await expect(page.getByRole('slider', {name: 'Rotate brain illustration'})).toBeHidden()
+})
+
+test('local dataset links open the corresponding scan', async ({ page }) => {
+  test.skip(process.env.TUMOR_TEST_LOCAL !== '1', 'Requires local development examples')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('http://127.0.0.1:5173/')
+  await page.getByRole('link', {name: 'Inspect Glioma in MRI Lab'}).click()
+  await expect(page.locator('.source select')).toHaveValue('Glioma')
+})

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, startTransition, Suspense, useState, ViewTransition } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import Classification from '../results/Classification'
 import { repository } from '../navigation'
@@ -16,7 +16,7 @@ export default function Results() {
       <h1>Research results</h1>
       <div role="group" aria-label="Analysis">
         {analyses.map(name => <button key={name} aria-pressed={analysis === name}
-          onClick={() => setAnalysis(name)}>{name}</button>)}
+          onClick={() => startTransition(() => setAnalysis(name))}>{name}</button>)}
       </div>
     </div>
     {!classification && <div className="development-scope">
@@ -24,7 +24,9 @@ export default function Results() {
       <p>All 186 patients (2,445 slices) in this analysis were part of the final models’ training data.</p>
     </div>}
     <Suspense fallback={<p>Loading analysis…</p>}>
-      {classification ? <Classification /> : analysis === 'Grad-CAM' ? <GradCam /> : <Occlusion />}
+      <ViewTransition key={analysis} default="none" enter="analysis-in" exit="analysis-out">
+        <div>{classification ? <Classification /> : analysis === 'Grad-CAM' ? <GradCam /> : <Occlusion />}</div>
+      </ViewTransition>
     </Suspense>
     <div className="result-source">
       <a className="text-link" href={repository + (classification ? '#classification-results' : '/blob/main/notbooks/phase_7_attribution_occlusion.ipynb')}>

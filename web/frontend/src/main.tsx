@@ -6,16 +6,17 @@ import '@fontsource-variable/manrope'
 import './styles/theme.css'
 import './styles/layout.css'
 import { Header } from './components/Header'
-import { Home } from './pages/Home'
 import { sections } from './navigation'
 
+const Home = lazy(() => import('./pages/Home'))
 const MriLab = lazy(() => import('./pages/MriLab'))
 const Models = lazy(() => import('./pages/Models'))
 const Experiments = lazy(() => import('./pages/Experiments'))
 const Results = lazy(() => import('./pages/Results'))
 const About = lazy(() => import('./pages/About'))
 
-function App() {
+// Mount only once the route is ready, so deep links can focus the actual chapter.
+function Page() {
   const { pathname, key } = useLocation()
   const main = useRef<HTMLElement>(null)
 
@@ -34,22 +35,31 @@ function App() {
   }, [pathname, key])
 
   return (
+    <main id="main" ref={main} tabIndex={-1}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/mri-lab" element={<MriLab />} />
+        <Route path="/models" element={<Models />} />
+        <Route path="/experiments" element={<Experiments />} />
+        <Route path="/results" element={<Results />} />
+        <Route path="/about" element={<About />} />
+        <Route path="*" element={<section className="chapter">
+          <h1>Page not found</h1><Link className="text-link" to="/">Back home</Link>
+        </section>} />
+      </Routes>
+    </main>
+  )
+}
+
+function App() {
+  const { pathname } = useLocation()
+  return (
     <>
       <a className="skip" href="#main">Skip to content</a>
       <Header />
-      <main id="main" ref={main} tabIndex={-1} key={pathname}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/mri-lab" element={<Suspense fallback={<p className="chapter">Loading MRI Lab…</p>}><MriLab /></Suspense>} />
-          <Route path="/models" element={<Suspense fallback={<p className="chapter">Loading models…</p>}><Models /></Suspense>} />
-          <Route path="/experiments" element={<Suspense fallback={<p className="chapter">Loading experiments…</p>}><Experiments /></Suspense>} />
-          <Route path="/results" element={<Suspense fallback={<p className="chapter">Loading results…</p>}><Results /></Suspense>} />
-          <Route path="/about" element={<Suspense fallback={<p className="chapter">Loading about…</p>}><About /></Suspense>} />
-          <Route path="*" element={<section className="chapter">
-            <h1>Page not found</h1><Link className="text-link" to="/">Back home</Link>
-          </section>} />
-        </Routes>
-      </main>
+      <Suspense key={pathname} fallback={<p role="status" className="chapter">Loading…</p>}>
+        <Page />
+      </Suspense>
       <footer>Research prototype — not for clinical diagnosis.</footer>
     </>
   )

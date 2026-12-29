@@ -6,7 +6,7 @@ import '../styles/about.css'
 export default function About() {
   return <article className="about-study">
     <div className="about-intro">
-      <img src="/brain.webp" alt="" />
+      <img src="/brain.webp" alt="" width="1536" height="1024" />
       <div className="eyebrow">ENSA Tétouan</div>
       <h1>Can AI be right without looking at the <em>tumor?</em></h1>
       <p>A classifier can name a tumor correctly and still leave us wondering what it recognized. Was it the tumor’s texture, its location, or a pattern specific to this dataset?</p>

@@ -6,8 +6,12 @@
   --blue: #248bff;
   --tumor: #ff694a;
   --text: #f7faff;
-  --muted: #a2b3c7;
+  --muted: #adbed1;
   --line: #90d8ff30;
+  --edge: #244559;
+  --wash: #071421e6;
+  --workspace-top: calc(var(--header) + clamp(20px, 3svh, 42px));
+  --workspace-title: clamp(2rem, 3.2vw, 3.5rem);
   --display: 'Manrope Variable', sans-serif;
   --gutter: clamp(20px, 3.6vw, 88px);
   --header: clamp(64px, 8svh, 90px);
@@ -23,7 +27,7 @@
 body, h1, h2, p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
-h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: -.045em; }
+h1, h2, .brand { font-family: var(--display); font-weight: 755; letter-spacing: -.04em; }
 ::selection { background: var(--cyan); color: var(--night); }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 5px; }
 [tabindex="-1"]:focus { outline: none; }
@@ -42,9 +46,9 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
 .action, .text-link {
   display: inline-flex;
   align-items: center;
-  gap: 1rem;
+  gap: .75rem;
   font-weight: 650;
-  transition: color .2s, background-color .2s;
+  transition: color .18s, background-color .18s;
 }
 .action { min-height: 50px; border-radius: 10px; padding: 0 1.4rem; color: var(--night); background: var(--cyan); }
 .action:hover { background: #88f6ff; }
@@ -55,4 +59,17 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+:where(button, select, a) { -webkit-tap-highlight-color: #20e7ff26; }
+:where(button, select, nav a) { transition: color .18s, background-color .18s, border-color .18s; }
+:where(button, a, select, input) { scroll-margin-block: 12px; }
+:where(.action, .text-link) svg { flex: none; transition: transform .18s ease-out; }
+@media (hover: hover) {
+  :is(.action, .text-link):hover .lucide-arrow-right { transform: translateX(3px); }
+  .text-link:hover .lucide-arrow-up-right { transform: translate(2px,-2px); }
+}
+@media (pointer: coarse) {
+  :root select { font-size: 1rem; }
+  :where(.experiments, .research-results) button, .research-results select { min-height: 44px; }
 }

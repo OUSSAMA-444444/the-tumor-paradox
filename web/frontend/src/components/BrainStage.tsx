@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Pause, Play } from 'lucide-react'
+import { BrainControls } from './BrainControls'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
@@ -28,6 +29,7 @@ class SceneBoundary extends Component<{ children: ReactNode, onFailure: () => vo
 export function BrainStage() {
   const stage = useRef<HTMLDivElement>(null)
   const progress = useRef(0)
+  const angle = useRef(0)
   const redraw = useRef<() => void>(() => {})
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [paused, setPaused] = useState(false)
@@ -64,28 +66,31 @@ export function BrainStage() {
     // Measure the actual copy, since narrow screens can make steps taller.
     const offsets = () => Array.from(chapters, chapter => chapter.offsetTop)
     let stops = offsets()
-    const tracker = ScrollTrigger.create({
-      trigger: parent,
-      start: 'top top',
-      end: 'bottom bottom',
+    const playhead = { offset: 0 }
+    gsap.to(playhead, {
+      offset: () => Math.max(0, parent.offsetHeight - window.innerHeight), ease: 'none',
       onUpdate: update,
-      onRefresh(self) {
-        stops = offsets()
-        update(self)
+      scrollTrigger: {
+        trigger: parent, start: 'top top', end: 'bottom bottom',
+        invalidateOnRefresh: true, scrub: animate ? .26 : true,
+        onRefresh() { stops = offsets(); update() },
       },
     })
-    function update(self: ScrollTrigger) {
-      const offset = self.progress * (self.end - self.start)
+    function update() {
+      const offset = playhead.offset
       const [first, second, third] = stops
       if (offset < first) progress.current = offset / first * 1.55
       else if (offset < second) progress.current = 1.55 + (offset - first) / (second - first)
       else progress.current = 2.55 + Math.min(1, (offset - second) / (third - second))
-      parent.style.setProperty('--intro', String(1 - Math.min(1, progress.current * 4)))
+      const intro = gsap.utils.clamp(0, 1, 1 - progress.current * 3.2)
+      parent.style.setProperty('--intro', String(intro))
+      parent.toggleAttribute('data-reading', intro === 0)
+      el.toggleAttribute('data-sections', progress.current >= .95)
       el.style.setProperty('--poster-opacity', String(1 - Math.min(1, progress.current * 1.65)))
       el.style.setProperty('--stack-opacity', String(Math.min(1, Math.max(0, (progress.current - .9) * 2))))
       redraw.current()
     }
-    update(tracker)
+    update()
   }, { scope: stage, dependencies: [animate], revertOnUpdate: true })
 
   return (
@@ -97,11 +102,13 @@ export function BrainStage() {
           <SceneBoundary onFailure={onFailure}>
             <Suspense fallback={null}>
               <BrainScene active={visible} paused={paused} redraw={redraw}
-                progress={progress} onReady={onReady} onFailure={onFailure} />
+                angle={angle} progress={progress} onReady={onReady} onFailure={onFailure} />
             </Suspense>
           </SceneBoundary>
         )}
       </div>
+      {animate && ready && <BrainControls angle={angle} redraw={redraw} />}
+      <span className="illustration-note">{animate && ready ? '3D illustration' : 'Illustrative anatomy'}</span>
       <div className="slice-caption">Illustrative cross-sections</div>
       {!reduced && !failed && (ready || paused) && (
         <button className="motion" type="button" aria-label={paused ? 'Resume animation' : 'Pause animation'}

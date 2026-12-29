@@ -9,14 +9,15 @@
   position: absolute;
   z-index: -1;
   width: 67%;
+  height: auto;
   top: 50%;
   right: -12%;
   transform: translateY(-50%);
   mix-blend-mode: screen;
   mask-image: radial-gradient(ellipse closest-side, #000 72%, transparent);
 }
-.about-intro h1 { margin: .32em 0; font-size: clamp(44px, 5.35vw, 80px); line-height: 1.07; max-width: 14ch; text-wrap: balance; }
-.about-intro em { color: var(--cyan); font-style: normal; }
+.about-intro h1 { margin: .32em 0; font-size: clamp(44px, 5.35vw, 80px); line-height: 1.08; max-width: 14ch; text-wrap: balance; }
+.about-intro em { color: var(--tumor); font-style: normal; }
 .about-study p { font-size: clamp(16px, 1.3vw, 20px); line-height: 1.7; color: #bfd0e3; text-wrap: pretty; }
 .about-intro p { max-width: min(51%, 48ch); }
 .about-study p + p { margin-top: 1em; }
@@ -46,7 +47,7 @@
   .about-intro { padding: 44px 0 36px; }
   .about-intro h1 { font-size: clamp(37px, 8.9vw, 60px); }
   .about-intro p { max-width: 48ch; }
-  .about-intro img { position: relative; float: right; width: 50%; transform: none; margin: -6% 0 0 -16%; }
+  .about-intro img { position: relative; float: right; width: 50%; top: auto; transform: none; margin: -6% 0 0 -16%; }
   .about-intro .eyebrow { font-size: .78rem; }
 }
 @media (max-width: 540px) {

@@ -1,14 +1,12 @@
 .lab, .models {
-  --edge: #214258;
-  --wash: #071421ca;
   --side: clamp(225px, 21vw, 320px);
   background: radial-gradient(ellipse at 50% 46%, #08345588, transparent 68%), var(--night);
-  padding: calc(var(--header) + clamp(16px, 3vh, 42px)) var(--gutter) 24px;
+  padding: var(--workspace-top) var(--gutter) 24px;
   min-height: calc(100svh - 72px);
   font-size: clamp(.91rem, 1.05vw, 1.12rem);
 }
 .lab-heading { display: flex; align-items: center; gap: 1.35em; margin-bottom: 1.35em; }
-.lab-heading h1, .models h1 { font-size: clamp(2rem, 3vw, 3.4rem); line-height: 1.1; }
+.lab-heading h1, .models h1 { font-size: var(--workspace-title); line-height: 1.1; }
 .lab-heading span { color: var(--muted); border-left: 1px solid var(--edge); padding-left: 1.35em; }
 .workspace {
   display: grid;
@@ -67,7 +65,9 @@
 .details dt { color: var(--muted); }
 .details dd { margin: 0; font-variant-numeric: tabular-nums; }
 .details .lab-limit { color: var(--muted); font-size: .92em; padding-bottom: 1em; }
-.details .text-link { margin-top: auto; color: var(--cyan); }
+.lab-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
+.lab-actions .action { justify-content: center; padding: 0 .85em; gap: .5em; min-height: 46px; }
+.lab-actions .text-link { color: var(--cyan); }
 .lab-credit { text-align: center; line-height: 1.6; font-size: .85em; color: var(--muted); margin: 2em 0 .5em; }
 .lab-credit a { text-underline-offset: 3px; text-decoration: underline; }
 .viewer {
@@ -101,7 +101,7 @@
   border-radius: 30px; border: 1px solid #345264; padding: 3px;
   color: var(--text); background: #06121df5; display: flex; align-items: center;
 }
-.controls button { border-radius: 22px; min-width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: .5em; }
+.controls button { border-radius: 22px; min-width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .5em; }
 .controls button svg { width: 20px; }
 .controls button:disabled { color: #658099; cursor: default; }
 .controls button:enabled:hover { background: #16344a; }
@@ -118,7 +118,7 @@
   .details { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 2em; align-content: start; }
   .details dl { grid-column: 1; grid-row: 2/5; margin-bottom: 0; }
   .details h3 { grid-column: 2; grid-row: 1; }
-  .details a { justify-self: start; }
+  .lab-actions { grid-column: 1 / -1; }
 }
 @media (max-width: 720px) {
   .lab { padding-inline: 4vw; }
@@ -136,6 +136,7 @@
   .lab-heading span { font-size: .92em; padding-left: 1em; flex: 1; }
   .details dl { margin-bottom: 1.4em; }
   .details .lab-limit { padding: 0; }
+  .lab-actions { margin-top: 1.5em; }
 }
 @media (max-width: 930px) and (min-width: 721px), (max-width: 440px) {
   .controls .compare span { display: none; }
