@@ -1,4 +1,5 @@
 import { localWorkspace } from '../platform'
+import { browserRequest } from './browser'
 
 export type Model = 'A1' | 'A2' | 'B1' | 'B2'
 export type Box = [number, number, number, number]
@@ -54,9 +55,7 @@ export const percent = (score: number) => {
 const unavailable = 'Local inference is unavailable. Check that FastAPI is running with the verified checkpoints.'
 
 export async function api<T>(path: string, signal: AbortSignal, body?: unknown): Promise<T> {
-  if (!localWorkspace) {
-    throw new Error('Run the research API and website on localhost to use this workspace.')
-  }
+  if (!localWorkspace) return browserRequest<T>(path, signal, body)
   let response: Response
   try {
     response = await fetch('/api/' + path, {

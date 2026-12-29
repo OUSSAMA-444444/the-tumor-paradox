@@ -10,8 +10,8 @@ export default function SavedExperiment() {
     </div>
     <div className="development-scope">
       <strong>Recorded experiment · Development data</strong>
-      <p>Switch between the two whole-slice models to compare saved results from 186 training patients.
-        Uploads and live predictions are available only in the local workspace.</p>
+      <p>Switch between the two whole-slice models to compare saved results from 186 training patients.</p>
+      <Link className="text-link" to="/experiments">Run your own experiment</Link>
     </div>
     <Occlusion />
     <div className="result-source">

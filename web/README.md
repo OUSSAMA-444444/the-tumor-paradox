@@ -1,6 +1,6 @@
 # The Tumor Paradox web platform
 
-[Vercel setup and private CPU service](DEPLOYMENT.md) · The public build uses recorded experiments. Uploads and live predictions stay local.
+[Vercel setup and private CPU service](DEPLOYMENT.md) · The public build runs the four trained classifiers in the visitor’s browser. Images and masks stay on the device.
 
 [Results](http://127.0.0.1:5173/results) compares the four models and [About](http://127.0.0.1:5173/about) introduces the ENSA Tétouan team. Both pages work with the frontend alone. [Experiments](http://127.0.0.1:5173/experiments) connects to the local FastAPI service. The [model explorer](http://127.0.0.1:5173/models) displays checkpoint status in development. [MRI Lab](http://127.0.0.1:5173/mri-lab) lets you inspect a development slice before carrying it into Experiments.
 
@@ -16,7 +16,15 @@ The frontend reads only the aggregate snapshot in `frontend/src/results/aggregat
 
 To verify the snapshot locally, run `.venv/bin/python -B -m web.prepare_results --check` from the repository root. The script checks source hashes and recomputes accuracy and Macro F1 for all 16 matrices. It expects the local report and the two `phase7-results.json` files in `attribution-development/` and `occlusion-development/` under `~/tumor-paradox-phase7`. Pass `--directory PATH` for a different parent directory. Omitting `--check` writes the web snapshot. These inputs are unnecessary for serving or building the interface.
 
-## Run a local experiment
+## Run an experiment in the browser
+
+Open **Experiments** in the Vercel build or [preview it locally](DEPLOYMENT.md#local-rehearsal). Look for **On device · ONNX**. Select a de-identified grayscale PNG or JPEG, then choose A1 or A2 and run a prediction. Add an aligned expert mask to enable B1, B2 and the masking experiment. Select a class score to explore Grad-CAM. The recorded experiment remains available separately under `/experiments/recorded`.
+
+Use a single non-interlaced 8-bit or 16-bit grayscale PNG or an 8-bit grayscale JPEG. Each side must be 9–512 pixels and each file at most 1 MiB. Remove EXIF metadata, transparency and animation. A mask must be a nonempty grayscale PNG of matching dimensions with values 0 and 1 or 0 and 255. One-bit masks are supported. Verify alignment yourself. Prefer lossless PNG because JPEG compression and decoder differences can change scores.
+
+The browser uses the same normalization and crop policy as the Python workspace. It loads the selected weights on demand. The display window never feeds the model. These research scores cannot establish whether a tumor exists or guide diagnosis.
+
+## Run a local experiment with FastAPI
 
 1. Start both services below. Prepare the three local previews if needed. Select an example or open **Upload** and drop or browse for a compatible de-identified file. The browser sends the file to the local API for validation and a display preview. Replacing or removing an input clears previous results.
 2. Choose one or more models. B1 and B2 require an expert mask. Use **Add expert mask** for an uploaded slice. The preview checks binary values and dimensions. You must confirm that the annotation actually corresponds to the slice.

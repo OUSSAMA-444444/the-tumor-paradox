@@ -1,0 +1,53 @@
+{
+  "catalog": {
+    "device": "cpu",
+    "class_order": [
+      "meningioma",
+      "glioma",
+      "pituitary tumor"
+    ],
+    "models": [
+      {
+        "id": "A1",
+        "input_kind": "whole",
+        "margin_percent": null,
+        "pooling": "aap",
+        "parameters": 294099,
+        "epoch": 15
+      },
+      {
+        "id": "A2",
+        "input_kind": "whole",
+        "margin_percent": null,
+        "pooling": "spp",
+        "parameters": 295635,
+        "epoch": 15
+      },
+      {
+        "id": "B1",
+        "input_kind": "roi",
+        "margin_percent": 20,
+        "pooling": "aap",
+        "parameters": 294099,
+        "epoch": 15
+      },
+      {
+        "id": "B2",
+        "input_kind": "roi",
+        "margin_percent": 20,
+        "pooling": "spp",
+        "parameters": 295635,
+        "epoch": 15
+      }
+    ],
+    "tumor_presence_detection": false,
+    "notice": "Research prototype \u2014 not for clinical diagnosis."
+  },
+  "minStd": 1e-08,
+  "sha256": {
+    "A1": "868ba3f0422fa24b00e951f47d2cfc5493532d4138e7250c8aa6579e1485b1c1",
+    "A2": "b73f8c0ed23ca04f29adf75e8548818429bdc5b076c9f75fc376e81909eb450b",
+    "B1": "e427c8e3f3481d7d69ca79aed247bc22a6b873eca527ec2db9c409febb4dc925",
+    "B2": "a26f2cc922394c54c972b67e9c509c379f537cb608582bfef81bd71e06b36250"
+  }
+}

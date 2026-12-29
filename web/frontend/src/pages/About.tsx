@@ -36,7 +36,7 @@ export default function About() {
     </section>
     <section>
       <h2>Technology</h2>
-      <p>Python and PyTorch power model training and attribution. FastAPI runs local inference. The interface uses React, TypeScript and Recharts, with Three.js for interactive anatomy and GSAP for motion.</p>
+      <p>We trained the classifiers in PyTorch. The public experiments run on your device with ONNX Runtime Web. The local research workspace uses FastAPI and PyTorch. The interface uses React, TypeScript and Recharts, with Three.js for interactive anatomy and GSAP for motion.</p>
     </section>
     <section>
       <h2>Study limitations</h2>

@@ -7,14 +7,12 @@ import './styles/theme.css'
 import './styles/layout.css'
 import { Header } from './components/Header'
 import { sections } from './navigation'
-import { localWorkspace } from './platform'
 
 const Home = lazy(() => import('./pages/Home'))
 const MriLab = lazy(() => import('./pages/MriLab'))
 const Models = lazy(() => import('./pages/Models'))
-const Experiments = import.meta.env.MODE !== 'showcase' && localWorkspace
-  ? lazy(() => import('./pages/Experiments'))
-  : lazy(() => import('./pages/SavedExperiment'))
+const Experiments = lazy(() => import('./pages/Experiments'))
+const SavedExperiment = lazy(() => import('./pages/SavedExperiment'))
 const Results = lazy(() => import('./pages/Results'))
 const About = lazy(() => import('./pages/About'))
 
@@ -25,7 +23,8 @@ function Page() {
 
   useLayoutEffect(() => {
     const current = sections.find(section => section.path === pathname)
-    const prefix = pathname === '/' ? '' : (current?.title ?? 'Page not found') + ' · '
+    const title = pathname === '/experiments/recorded' ? 'Recorded experiment' : current?.title
+    const prefix = pathname === '/' ? '' : (title ?? 'Page not found') + ' · '
     document.title = prefix + 'The Tumor Paradox'
     const target = document.getElementById(window.location.hash.slice(1))
     if (target) {
@@ -44,6 +43,7 @@ function Page() {
         <Route path="/mri-lab" element={<MriLab />} />
         <Route path="/models" element={<Models />} />
         <Route path="/experiments" element={<Experiments />} />
+        <Route path="/experiments/recorded" element={<SavedExperiment />} />
         <Route path="/results" element={<Results />} />
         <Route path="/about" element={<About />} />
         <Route path="*" element={<section className="chapter">

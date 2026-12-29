@@ -1,3 +1,5 @@
+import { localWorkspace } from '../platform'
+import { closeBrowser } from '../experiments/browser'
 import { useEffect, useRef, useState } from 'react'
 import { Check, FlaskConical, LoaderCircle, Play, ScanLine, UploadCloud, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
@@ -73,7 +75,7 @@ export default function Experiments() {
       selectInput(selected ?? null)
       setUploadMode(!selected)
     })
-    return () => request.current?.abort()
+    return () => { request.current?.abort(); closeBrowser() }
   }, [retry, state])
 
   useEffect(() => {
@@ -163,7 +165,7 @@ export default function Experiments() {
     <section className="experiments" aria-labelledby="experiments-title">
       <div className="exp-heading">
         <h1 id="experiments-title">Experiments</h1>
-        <span data-online={Boolean(catalog)}>{catalog ? 'Local inference · ' + catalog.device.toUpperCase() : busy || 'Offline'}</span>
+        <span data-online={Boolean(catalog)}>{catalog ? (localWorkspace ? 'Local inference · ' + catalog.device.toUpperCase() : 'On device · ONNX') : busy || 'Offline'}</span>
       </div>
       {error && <div ref={alert} className="exp-error" role="alert">
         <span>{error}</span>
@@ -173,14 +175,15 @@ export default function Experiments() {
       <div className="exp-layout">
         <fieldset className="exp-setup" disabled={!enabled}>
           <legend>MRI input</legend>
-          <div className="exp-tabs">
+          {!localWorkspace && <p className="experiment-note">Files stay on this device. The first run downloads the runtime and selected models.</p>}
+          {localWorkspace && <div className="exp-tabs">
             <button type="button" aria-pressed={!uploadMode} disabled={!inputs.length} onClick={() => {
               if (uploadMode) { setUploadMode(false); selectInput(inputs[0]) }
             }}>Examples</button>
             <button type="button" aria-pressed={uploadMode} onClick={() => {
               if (!uploadMode) { setUploadMode(true); selectInput(null) }
             }}>Upload</button>
-          </div>
+          </div>}
           {!uploadMode ? <div className="exp-samples">
             {inputs.map(item => <button key={item.name} type="button" aria-label={item.name} title={item.name}
               aria-pressed={item === input} onClick={() => selectInput(item)}>
@@ -235,7 +238,7 @@ export default function Experiments() {
             {input ? <ExperimentScan key={input.name + model + view} input={input} crop={activeROI ?? null}
               view={view} heat={heat} occlusion={occlusion} /> :
               <div className="exp-empty"><ScanLine /><h2>{uploadMode ? 'Choose an MRI slice' : 'MRI preview'}</h2>
-                <p>{uploadMode ? 'Your image stays on this computer. Converted files can change intensity values and affect scores.' : 'Connect to the local API to begin.'}</p>
+                <p>{uploadMode ? 'Select a de-identified grayscale PNG or JPEG. Add an aligned mask to compare all four models or hide the tumor.' : 'Connect to the local API to begin.'}</p>
               </div>}
             {current && <div className="analysis-tools">
               <button type="button" aria-pressed={view === 'original'} disabled={!!busy} onClick={() => setView('original')}>Original</button>
@@ -275,8 +278,9 @@ export default function Experiments() {
         </div>
       </div>
       <div className="exp-foot">
+        <Link to="/experiments/recorded">View the recorded masking experiment</Link>
         <p>These models classify three known tumor types. They cannot determine whether a tumor is present.</p>
-        {uploadMode ? <p>Converted images may change scores. MATLAB files require the verified dataset loader. Uploads stay in memory on this computer.</p> :
+        {uploadMode ? <p>Converted images may change scores. MATLAB files require the verified dataset loader. Images stay in memory on this device.</p> :
           <p>Examples were used in training. Display contrast is adjusted per slice. <a href="https://figshare.com/articles/dataset/brain_tumor_dataset/1512427">Jun Cheng, Brain Tumor Dataset</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>}
       </div>
     </section>

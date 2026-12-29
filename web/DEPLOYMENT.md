@@ -1,8 +1,8 @@
-# Vercel frontend and private inference
+# Vercel with on-device inference
 
 ## Vercel settings
 
-Use a revision that contains the Phase 9 files. A Git integration can only build files present in the selected remote revision. If importing the repository, configure these settings before starting a deployment.
+Use a revision containing all four `web/frontend/public/models/*.onnx` files, `web/frontend/src/experiments/manifest.json`, and the updated npm lockfile. A Git integration can only build files present in the selected remote revision. If importing the repository, configure these settings before starting a deployment.
 
 | Setting | Value |
 | --- | --- |
@@ -14,9 +14,11 @@ Use a revision that contains the Phase 9 files. A Git integration can only build
 | Output Directory | `dist` |
 | Environment variables | None |
 
-[vercel.json](frontend/vercel.json) supplies the commands, security headers and the [Vite SPA rewrite](https://vercel.com/docs/frameworks/frontend/vite#using-vite-to-make-spas) for direct visits and refreshes. Clear conflicting dashboard overrides. Keep files outside the root directory excluded. Never upload the working tree from the repository root or add checkpoints, manifests, MRI files, local previews or credentials to Vercel.
+[vercel.json](frontend/vercel.json) supplies the commands, security headers and the [Vite SPA rewrite](https://vercel.com/docs/frameworks/frontend/vite#using-vite-to-make-spas) for direct visits and refreshes. Clear conflicting dashboard overrides. Keep files outside the root directory excluded. Never upload the working tree from the repository root or add training checkpoints, dataset manifests, MRI files, local previews or credentials to Vercel.
 
-The static build includes the 3D atlas, illustrated MRI Lab, architecture explorer, study results and About. **Experiments** compares recorded A1 and A2 masking results for development patients. It uses the same verified aggregate snapshot as Results. There is no public inference endpoint. The build excludes the upload workspace and requires no API key or backend origin.
+**Experiments** performs new predictions, comparisons, Grad-CAM and matched occlusion in a dedicated browser worker. It downloads ONNX Runtime Web and selected models from the same origin. The four exported models total about 4.75 MB and the WebAssembly runtime is about 14.85 MB before compression. The files are publicly downloadable and count toward hosting bandwidth. The build and worker check the model hashes against the export manifest. The browser sends no image or mask to an inference service. There is no backend URL, API key or Python step in the Vercel build.
+
+Use a current browser with HTTPS or localhost, WebAssembly SIMD, Web Crypto, OffscreenCanvas and DecompressionStream. Sessions close when the visitor leaves the workspace. The recorded development analysis remains available at `/experiments/recorded`. MRI Lab and Models use the illustrated atlas in this build.
 
 ### Local rehearsal
 
@@ -27,11 +29,24 @@ npm run test:showcase
 npm run preview -- --mode showcase --host 127.0.0.1 --port 5183 --strictPort
 ```
 
-The test builds the showcase, checks the output for unexpected assets and local upload code, and exercises desktop and mobile routes in Chrome. Preview uses the configured response headers and disables the local API proxy. Check [Experiments](http://127.0.0.1:5183/experiments) and reload [MRI Lab](http://127.0.0.1:5183/mri-lab). A local preview cannot verify Vercel routing. After a separately authorized deployment, repeat the refresh checks on the actual site, verify that A2 changes the masking table and confirm the Network panel shows no API requests. If the build check fails, inspect the reported filename before publishing.
+The test builds the showcase, checks model hashes and unexpected assets, and exercises desktop and mobile routes in Chrome. Preview uses the configured response headers and disables the local API proxy. Check [Experiments](http://127.0.0.1:5183/experiments) and reload [MRI Lab](http://127.0.0.1:5183/mri-lab). A local preview cannot verify Vercel routing. After a separately authorized deployment, repeat the checks on the live site. Look for **On device · ONNX**, select a synthetic grayscale PNG, and confirm the network panel shows local asset downloads and no image uploads or API requests.
+
+### Model export and equivalence checks
+
+Re-export only when intentionally rebuilding the public assets. The following commands use the existing scientific environment, verified development baseline and approved archive on the research machine. Run them at the repository root. The exporter overwrites the four ONNX files and the public model manifest. Never copy the checkpoint ZIP into the frontend.
+
+```bash
+uv pip install --python .venv/bin/python -r web/requirements-export.txt
+.venv/bin/python -B -m web.export_onnx
+```
+
+The exporter uses the same verified loader as FastAPI. It preserves dynamic native sizes, group normalization and the overlap of adaptive pooling bins on odd feature maps. For this linear head, each average-pooling bin distributes its coefficient over its pixels. Summing these coefficients per channel and dividing by spatial area gives the spatial mean of the class-logit gradient used by Grad-CAM. The graph then applies ReLU and bilinear interpolation at input resolution. Revisit this derivation if the architecture changes.
+
+With the verified FastAPI runtime on loopback port 8000, run `TUMOR_TEST_LOCAL=1 npm run test:showcase -- --workers=1` from `web/frontend`. The test runner compares synthetic inputs against PyTorch, including probabilities, crop coordinates, heatmap pixels and matched controls. These are software equivalence checks. They do not evaluate clinical performance.
 
 ## Private CPU service
 
-For real predictions use the [local setup](README.md#local-development). The optional Docker image uses the same Python entry point and integrity checks. Its build context allows only source, configs and dependencies. Keep it on a trusted local Docker engine. The API has no authentication. Bind only to loopback, and do not expose the port through a tunnel or public proxy.
+For the PyTorch reference and local development examples use the [local setup](README.md#local-development). The optional Docker image uses the same Python entry point and integrity checks. Its build context allows only source, configs and dependencies. Keep it on a trusted local Docker engine. The API has no authentication. Bind only to loopback, and do not expose the port through a tunnel or public proxy.
 
 From the repository root, with the original local dataset and verified archive available, use these commands as an alternative to the existing Uvicorn process. Only one process can own port 8000.
 

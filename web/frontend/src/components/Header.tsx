@@ -50,7 +50,7 @@ export function Header() {
       </button>
       <nav id="primary" aria-label="Main" className={expanded ? 'open' : ''}>
         {links.map(({ path, title }) => (
-          <NavLink key={path} to={path} end>{title}</NavLink>
+          <NavLink key={path} to={path} end={path !== '/experiments'}>{title}</NavLink>
         ))}
       </nav>
       <a className="github" href={repository} aria-label="GitHub repository" target="_blank" rel="noopener noreferrer">
