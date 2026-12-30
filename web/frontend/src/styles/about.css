@@ -1,0 +1,56 @@
+.about-study {
+  isolation: isolate;
+  padding: var(--header) max(var(--gutter), (100% - 1230px)/2) 2rem;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 85% 8%, #06213a99, transparent 38%);
+}
+.about-intro { position: relative; padding: clamp(58px, 7vw, 108px) 0; }
+.about-intro img {
+  position: absolute;
+  z-index: -1;
+  width: 67%;
+  height: auto;
+  top: 50%;
+  right: -12%;
+  transform: translateY(-50%);
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(ellipse closest-side, #000 72%, transparent);
+}
+.about-intro h1 { margin: .32em 0; font-size: clamp(44px, 5.35vw, 80px); line-height: 1.08; max-width: 14ch; text-wrap: balance; }
+.about-intro em { color: var(--tumor); font-style: normal; }
+.about-study p { font-size: clamp(16px, 1.3vw, 20px); line-height: 1.7; color: #bfd0e3; text-wrap: pretty; }
+.about-intro p { max-width: min(51%, 48ch); }
+.about-study p + p { margin-top: 1em; }
+.about-study .text-link { margin-top: 1.5rem; color: var(--cyan); }
+.about-study p a { text-decoration: underline; text-underline-offset: .2em; color: var(--text); }
+.about-study a:hover { color: var(--cyan); }
+.about-study section {
+  display: grid;
+  grid-template-columns: 31% 1fr;
+  gap: 3%;
+  border-top: 1px solid var(--line);
+  padding-block: clamp(32px, 4vw, 66px);
+}
+.about-study h2 { font-size: clamp(26px, 2.3vw, 36px); }
+.about-study .about-team { grid-template-columns: 31% 1fr 22%; }
+.about-team ul, .about-team strong {
+  font: 650 clamp(20px, 1.9vw, 29px)/1.4 var(--display);
+  letter-spacing: -.03em;
+  margin: 0;
+  list-style: none;
+  padding: 0;
+}
+.about-team li + li { margin-top: 12px; }
+.about-team p { color: var(--cyan); margin: 4px 0; font-size: 1rem; }
+@media (max-width: 760px) {
+  .about-study section, .about-study .about-team { grid-template-columns: 1fr; gap: 22px; }
+  .about-intro { padding: 44px 0 36px; }
+  .about-intro h1 { font-size: clamp(37px, 8.9vw, 60px); }
+  .about-intro p { max-width: 48ch; }
+  .about-intro img { position: relative; float: right; width: 50%; top: auto; transform: none; margin: -6% 0 0 -16%; }
+  .about-intro .eyebrow { font-size: .78rem; }
+}
+@media (max-width: 540px) {
+  .about-intro { display: flex; flex-direction: column; align-items: start; }
+  .about-intro img { order: 1; width: 100%; margin: 0 auto -12%; right: 0; }
+}
