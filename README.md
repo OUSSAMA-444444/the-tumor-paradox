@@ -1,5 +1,7 @@
 # The Tumor Paradox
 
+[MobileNetV3-Small fine-tuning experiment](fine_tuning/README.md)
+
 **Can AI be right without looking at the tumor?**
 
 A brain MRI classifier can predict the correct tumor type for several reasons. It might recognize the tumor’s texture, use its anatomical location, or pick up a pattern specific to the dataset. This study asks how much each prediction depends on the visible tumor.

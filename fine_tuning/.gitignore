@@ -1,0 +1,5 @@
+.venv/
+data/
+runs/
+*.pth
+__pycache__/
