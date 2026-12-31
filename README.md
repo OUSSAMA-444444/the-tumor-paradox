@@ -1,5 +1,7 @@
 # The Tumor Paradox
 
+[Final report (PDF)](https://the-tumor-paradox.vercel.app/report.pdf) · [Public platform](https://the-tumor-paradox.vercel.app/) · [Guided demo](https://the-tumor-paradox.vercel.app/experiments?demo=1)
+
 [MobileNetV3-Small fine-tuning experiment](fine_tuning/README.md)
 
 **Can AI be right without looking at the tumor?**

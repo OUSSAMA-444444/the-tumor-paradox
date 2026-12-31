@@ -4,7 +4,8 @@ import { join, sep } from 'node:path'
 import { strict as assert } from 'node:assert'
 
 // Vite copies public/ verbatim. Reject unexpected files even if nothing imports them.
-const required = new Set(['index.html', 'brain.svg', 'brain.webp', 'anatomy.glb', 'sections.webp'])
+const required = new Set(['index.html', 'brain.svg', 'brain.webp', 'anatomy.glb', 'sections.webp', 'report.pdf'])
+assert.equal(readFileSync('dist/report.pdf').subarray(0, 5).toString('ascii'), '%PDF-', 'Invalid project report')
 const { sha256, catalog } = JSON.parse(readFileSync('src/experiments/manifest.json', 'utf8'))
 const mobileNet = JSON.parse(readFileSync('src/experiments/mobilenet.json', 'utf8'))
 const modelHashes = { ...sha256, [mobileNet.model.id]: mobileNet.sha256 }
