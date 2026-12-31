@@ -3,7 +3,7 @@ import { ArrowUpRight } from 'lucide-react'
 import Classification from '../results/Classification'
 import { test as mobileNetTest } from '../experiments/mobilenet.json'
 import { percent } from '../results/metrics'
-import { repository } from '../navigation'
+import { report, repository } from '../navigation'
 import '../styles/results.css'
 
 const GradCam = lazy(() => import('../results/GradCam'))
@@ -43,6 +43,7 @@ export default function Results() {
       </ViewTransition>
     </Suspense>
     <div className="result-source">
+      <a className="text-link" href={report}>Read the report (PDF) <ArrowUpRight size={17} /></a>
       <a className="text-link" href={repository + (classification ? '#classification-results' : '/blob/main/notbooks/phase_7_attribution_occlusion.ipynb')}>
         {classification ? 'Study design and results' : 'Attribution and occlusion notebook'} <ArrowUpRight size={17} />
       </a>

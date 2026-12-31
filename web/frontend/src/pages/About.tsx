@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
-import { repository } from '../navigation'
+import { report, repository } from '../navigation'
 import '../styles/about.css'
 
 export default function About() {
@@ -10,7 +10,10 @@ export default function About() {
       <div className="eyebrow">ENSA Tétouan</div>
       <h1>Can AI be right without looking at the <em>tumor?</em></h1>
       <p>A classifier can name a tumor correctly and still leave us wondering what it recognized. Was it the tumor’s texture, its location, or a pattern specific to this dataset?</p>
-      <a className="text-link" href={repository}>View on GitHub <ArrowUpRight size={18} /></a>
+      <div className="about-links">
+        <a className="text-link" href={report}>Read the report (PDF) <ArrowUpRight size={18} /></a>
+        <a className="text-link" href={repository}>View on GitHub <ArrowUpRight size={18} /></a>
+      </div>
     </div>
     <section className="about-team">
       <div><h2>Research team</h2><p>ENSA Tétouan</p></div>

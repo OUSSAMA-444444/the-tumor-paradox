@@ -18,9 +18,9 @@ To verify the snapshot locally, run `.venv/bin/python -B -m web.prepare_results 
 
 ## Run an experiment in the browser
 
-Open **Experiments** in the Vercel build or [preview it locally](DEPLOYMENT.md#local-rehearsal). Look for **On device · ONNX**. Under **Examples**, choose meningioma, glioma or pituitary tumor. Each slice includes its expert mask. Choose **Select all** and **Compare 5 models**. Choose a class score and **Grad-CAM** to inspect attribution. With A1 or A2, try **Hide tumor**, then **Control**. The recorded experiment remains available separately under `/experiments/recorded`.
+Open **Experiments** in the Vercel build or [preview it locally](DEPLOYMENT.md#local-rehearsal). Look for **On device · ONNX**. **Try the guided demo** runs the annotated meningioma example, then shows how to hide the tumor and compare it with a matched control. To choose a different example or model, open the regular workspace. Choose a class score and **Grad-CAM** to inspect attribution. The recorded experiment remains available separately under `/experiments/recorded`.
 
-Choose **Upload** to use your own de-identified grayscale PNG or JPEG. A1 and A2 work with the image alone. Add an aligned expert mask to enable B1, B2, the fine-tuned MobileNetV3-Small (MNV3) and the masking experiment. Switching input clears previous results.
+Choose **Upload** to use your own de-identified grayscale PNG or JPEG. The app rejects unreadable files and images with fewer than eight nonzero gray levels. These checks assess file compatibility. Before running a prediction, confirm that the upload is a de-identified brain MRI slice. A1 and A2 work with the image alone. Add an aligned expert mask to enable B1, B2, the fine-tuned MobileNetV3-Small (MNV3) and the masking experiment. Replacing the slice clears its confirmation and predictions.
 
 Use a single non-interlaced 8-bit or 16-bit grayscale PNG or an 8-bit grayscale JPEG. Each side must be 9–512 pixels and each file at most 1 MiB. Remove EXIF metadata, transparency and animation. A mask must be a nonempty grayscale PNG of matching dimensions with values 0 and 1 or 0 and 255. One-bit masks are supported. Verify alignment yourself. Prefer lossless PNG because JPEG compression and decoder differences can change scores.
 

@@ -2,14 +2,25 @@ import { localWorkspace } from '../platform'
 import { closeBrowser } from '../experiments/browser'
 import { useEffect, useRef, useState } from 'react'
 import { Check, FlaskConical, LoaderCircle, Play, ScanLine, UploadCloud, X } from 'lucide-react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { examples } from '../components/Slice'
 import { ExperimentScan } from '../experiments/ExperimentScan'
+import { GuidedExperiment } from '../experiments/GuidedExperiment'
 import { Scores } from '../experiments/Scores'
 import { api, browserExamples, preview, readUpload, title } from '../experiments/api'
 import type { Catalog, ExampleInfo, Heatmap, Input, Model, Occlusion, Prediction, Upload, View } from '../experiments/api'
+import { guidedExperiment } from '../navigation'
 import '../styles/lab.css'
 import '../styles/experiments.css'
+
+const demoExample = 'Meningioma'
+const demoModels: Model[] = ['A1', 'B1', 'MNV3']
+
+async function predict(source: Input['source'], models: Model[], signal: AbortSignal) {
+  return models.length === 1
+    ? [await api<Prediction>('predict', signal, { model: models[0], source })]
+    : api<Prediction[]>('compare', signal, { models, source })
+}
 
 function approvedExamples(info: ExampleInfo[]): Input[] {
   return info.flatMap(entry => {
@@ -21,10 +32,13 @@ function approvedExamples(info: ExampleInfo[]): Input[] {
 
 export default function Experiments() {
   const { state } = useLocation()
+  const [query] = useSearchParams()
+  const guided = query.get('demo') === '1'
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [inputs, setInputs] = useState<Input[]>([])
   const [input, setInput] = useState<Input | null>(null)
   const [uploadMode, setUploadMode] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
   const [models, setModels] = useState<Model[]>(['A1'])
   const [results, setResults] = useState<Prediction[]>([])
   const [model, setModel] = useState<Model>('A1')
@@ -46,6 +60,9 @@ export default function Experiments() {
   const hasMask = Boolean(input?.roi)
   const enabled = !busy && Boolean(catalog)
   const custom = uploadMode && input && 'image_base64' in input.source ? input.source : null
+  const canPredict = Boolean(input && models.length && (!custom || confirmed))
+  const comparedDemo = input?.name === demoExample && !uploadMode
+    && results.some(result => result.model === 'A1') && results.some(result => result.model === 'B1')
 
   async function perform(message: string, work: (signal: AbortSignal) => Promise<void>) {
     request.current?.abort()
@@ -78,15 +95,22 @@ export default function Experiments() {
         throw Error('Could not load the examples. Choose Examples to retry or upload your own MRI.')
       }
       if (signal.aborted) return
-      const selected = available.find(item => item.name === state?.example) ?? available[0]
+      const selected = available.find(item => item.name === (guided ? demoExample : state?.example)) ?? available[0]
       setInputs(available)
       selectInput(selected ?? null)
       const requested = config.models.find(item => item.id === state?.model)
       if (requested && selected?.roi) setModels([requested.id])
       setUploadMode(!selected)
+      if (guided && selected?.roi) {
+        const selection = demoModels.filter(id => config.models.some(item => item.id === id))
+        setModels(selection)
+        setBusy('Running the guided comparison')
+        const predictions = await predict(selected.source, selection, signal)
+        if (!signal.aborted) showPredictions(predictions)
+      }
     })
     return () => { request.current?.abort(); closeBrowser() }
-  }, [retry, state])
+  }, [retry, state, guided])
 
   useEffect(() => {
     if (error) alert.current?.scrollIntoView({block: 'nearest'})
@@ -99,10 +123,11 @@ export default function Experiments() {
     setError('')
   }
 
-  function selectInput(next: Input | null) {
+  function selectInput(next: Input | null, keepConfirmation = false) {
     setInput(next)
     setResults([])
     clearAnalysis()
+    if (!keepConfirmation) setConfirmed(false)
     if (!next?.roi) setModels(prev => prev.filter(id => id.startsWith('A')))
   }
 
@@ -116,35 +141,37 @@ export default function Experiments() {
     if (!files?.length || !enabled) return
     const file = files[0]
     const count = files.length
+    if (!isMask) selectInput(null)
     perform('Checking image', async signal => {
       if (count !== 1) throw new Error('Choose one file at a time.')
       const data = await readUpload(file, isMask)
       if (signal.aborted) return
       const source = isMask && custom ? { image_base64: custom.image_base64, mask_base64: data } : { image_base64: data }
       const next = await preview(source, signal)
-      if (!signal.aborted) selectInput(next)
+      if (!signal.aborted) selectInput(next, isMask)
     })
   }
 
   function removeMask(source: Upload) {
     perform('Removing mask', async signal => {
       const next = await preview({ image_base64: source.image_base64 }, signal)
-      if (!signal.aborted) selectInput(next)
+      if (!signal.aborted) selectInput(next, true)
     })
   }
 
+  function showPredictions(predictions: Prediction[]) {
+    clearAnalysis()
+    setResults(predictions)
+    setModel(predictions[0].model)
+    setLabel(predictions[0].predicted_class)
+  }
+
   function run() {
-    if (!input || !models.length || !enabled) return
+    if (!input || !canPredict || !enabled) return
     perform('Running prediction', async signal => {
-      const source = input.source
-      const predictions = models.length === 1 ?
-        [await api<Prediction>('predict', signal, { model: models[0], source })] :
-        await api<Prediction[]>('compare', signal, { models, source })
+      const predictions = await predict(input.source, models, signal)
       if (signal.aborted) return
-      clearAnalysis()
-      setResults(predictions)
-      setModel(predictions[0].model)
-      setLabel(predictions[0].predicted_class)
+      showPredictions(predictions)
       if (matchMedia('(max-width: 900px)').matches) workspace.current?.scrollIntoView({ block: 'start' })
     })
   }
@@ -160,12 +187,15 @@ export default function Experiments() {
     })
   }
 
-  function hide() {
-    if (!input || !current) return
-    if (occlusion) { setView('tumor_occluded'); return }
+  function hide(id = model) {
+    const prediction = results.find(result => result.model === id)
+    if (!input || !prediction || !enabled) return
+    if (occlusion?.original.model === id) { setView('tumor_occluded'); return }
     perform('Comparing masks', async signal => {
-      const comparison = await api<Occlusion>('occlusion', signal, { model, source: input.source })
+      const comparison = await api<Occlusion>('occlusion', signal, { model: id, source: input.source })
       if (signal.aborted) return
+      setModel(id)
+      if (model !== id) setLabel(prediction.predicted_class)
       setOcclusion(comparison)
       setView('tumor_occluded')
     })
@@ -177,6 +207,7 @@ export default function Experiments() {
         <h1 id="experiments-title">Experiments</h1>
         <span data-online={Boolean(catalog)}>{catalog ? (localWorkspace ? 'Local inference · ' + catalog.device.toUpperCase() : 'On device · ONNX') : busy || 'Offline'}</span>
       </div>
+      {!guided && <Link className="text-link exp-guide-start" to={guidedExperiment}>Try the guided demo</Link>}
       {error && <div ref={alert} className="exp-error" role="alert">
         <span>{error}</span>
         {!catalog ? <button type="button" onClick={() => setRetry(retry + 1)}>Retry</button> :
@@ -214,6 +245,17 @@ export default function Experiments() {
             </button>
             <p className="experiment-note">Grayscale PNG or JPEG · 9–512 px per side · 1 MiB max. Remove identifiers first.</p>
             {custom && <>
+              <p className="experiment-note" id="upload-scope">The file checks screen out incompatible images. You must verify that the image is a brain MRI before running the models.</p>
+              <label className="exp-confirm">
+                <input type="checkbox" checked={confirmed} aria-describedby="upload-scope" onChange={event => {
+                  setConfirmed(event.target.checked)
+                  if (!event.target.checked) {
+                    setResults([])
+                    clearAnalysis()
+                  }
+                }} />
+                This is a de-identified brain MRI slice.
+              </label>
               <div className="file-tools">
                 <button type="button" onClick={() => mask.current?.click()}>{hasMask ? 'Replace mask' : 'Add expert mask'}</button>
                 <button type="button" onClick={() => selectInput(null)}>Remove MRI</button>
@@ -238,13 +280,16 @@ export default function Experiments() {
               <i>{models.includes(item.id) && <Check />}</i>
             </button>)}
           </div>
-          <button type="button" className="action run-model" disabled={!input || !models.length} onClick={run}>
+          <button type="button" className="action run-model" disabled={!canPredict} onClick={run}>
             {busy ? <><LoaderCircle className="exp-spin" />{busy}…</> :
               <><Play />{models.length > 1 ? 'Compare ' + models.length + ' models' : 'Run Prediction'}</>}
           </button>
           {!models.length && <p className="experiment-note">Choose at least one model.</p>}
         </fieldset>
         <div className="exp-workspace" ref={workspace}>
+          {guided && <GuidedExperiment compared={comparedDemo} busy={busy}
+            occlusion={occlusion?.original.model === 'A1' ? occlusion : null} view={view}
+            onTumor={() => hide('A1')} onControl={() => setView('matched_control')} />}
           <div className="scan-panel">
             {input ? <ExperimentScan key={input.name + model + view} input={input} example={!uploadMode} crop={activeROI ?? null}
               view={view} heat={heat} occlusion={occlusion} /> :
@@ -255,7 +300,7 @@ export default function Experiments() {
               <button type="button" aria-pressed={view === 'original'} disabled={!!busy} onClick={() => setView('original')}>Original</button>
               <button type="button" aria-pressed={view === 'gradcam'} disabled={!!busy} onClick={() => explain(label)}>Grad-CAM</button>
               {model.startsWith('A') && hasMask && <>
-                <button type="button" disabled={!!busy} aria-pressed={view === 'tumor_occluded'} onClick={hide}>Hide tumor</button>
+                <button type="button" disabled={!!busy} aria-pressed={view === 'tumor_occluded'} onClick={() => hide()}>Hide tumor</button>
                 {occlusion && <button type="button" disabled={!!busy} aria-pressed={view === 'matched_control'}
                   onClick={() => setView('matched_control')}>Control</button>}
               </>}
@@ -278,6 +323,7 @@ export default function Experiments() {
               {!localWorkspace && <p>Files stay on this device. The first run downloads the runtime and selected models.</p>}
               <Link to="/models" className="text-link">Explore the models</Link>
             </div>}
+            {current && custom && <p className="experiment-note">These models always score the same three tumor types. A high score cannot confirm that the image is an MRI or that a tumor is present.</p>}
           </fieldset>
           {current && <p className="exp-context">
             {view === 'gradcam' ? 'Brighter regions contribute more to this Grad-CAM map. Attribution alone cannot establish what caused a prediction.' :

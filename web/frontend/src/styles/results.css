@@ -171,7 +171,7 @@ button.model-row:hover, .model-row[aria-pressed=true] { background: #1cbcff0e; }
 .effect-row b { color: var(--cyan); font-weight: 600; }
 .effect-axis { padding-bottom: 8px; }
 .research-results .recharts-surface { font-size: 13px; }
-.result-source { margin-top: 36px; font-size: .94rem; }
+.result-source { display: flex; flex-wrap: wrap; gap: .75em 1.5em; margin-top: 36px; font-size: .94rem; }
 @media (max-width: 1100px) {
   .model-row { grid-template-columns: 9.3rem 1fr 4.4rem; gap: 18px; padding-inline: 8px; }
   .model-name { gap: 9px; }

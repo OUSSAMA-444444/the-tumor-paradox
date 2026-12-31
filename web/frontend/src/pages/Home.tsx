@@ -5,6 +5,7 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { BrainStage } from '../components/BrainStage'
 import { localWorkspace } from '../platform'
+import { guidedExperiment } from '../navigation'
 import '../styles/home.css'
 
 const chapters = [
@@ -17,7 +18,7 @@ const chapters = [
   },
   {
     label: 'The experiment',
-    path: '/experiments', link: 'Try masking a tumor',
+    path: guidedExperiment, link: 'Try masking a tumor',
     title: 'Hide the tumor. Ask again.',
     detail: 'We cover the region outlined by an expert and run the same classifier again. How much does its score change?',
     note: 'For comparison, we also cover an equal number of foreground pixels outside the tumor.',
@@ -96,6 +97,7 @@ export default function Home() {
           <div className="title-block">
             <h1 id="project-title">The Tumor Paradox</h1>
             <p>Can AI be right without looking at the tumor?</p>
+            <Link className="action opening-demo" to={guidedExperiment}>Try the guided demo <ArrowRight size={18} /></Link>
           </div>
           <a className="explore" href="#study">
             <span><ChevronDown size={25} strokeWidth={1.4} /></span>

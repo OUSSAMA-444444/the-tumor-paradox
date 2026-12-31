@@ -90,9 +90,12 @@ def _decode_upload(source: Upload):
 
 def _prepare_upload(image, mask, min_std: float) -> Slice:
     try:
-        return prepare(image, mask, min_std, development=False)
+        sample = prepare(image, mask, min_std, development=False)
     except NormalizationError:
         raise HTTPException(422, "The image needs nonzero foreground with varying intensity.") from None
+    if np.unique(image[sample.foreground]).size < 8:
+        raise HTTPException(422, "This image has too few grayscale levels. Choose an original brain MRI slice.")
+    return sample
 
 
 def uploaded(source: Upload, min_std: float) -> Slice:
