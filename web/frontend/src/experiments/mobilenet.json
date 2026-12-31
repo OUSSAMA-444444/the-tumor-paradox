@@ -1,0 +1,20 @@
+{
+  "model": {
+    "id": "MNV3",
+    "input_kind": "roi",
+    "pooling": "aap",
+    "parameters": 928739,
+    "epoch": 4
+  },
+  "inputSize": 128,
+  "marginPercent": 20,
+  "frozenParameters": 190520,
+  "test": {
+    "patients": 35,
+    "slices": 420,
+    "accuracy": 0.9714285714285714,
+    "macroF1": 0.9691228070175438,
+    "correct": 34
+  },
+  "sha256": "0011411a22108735b49cc12c42124ca2176481b17ee00d481257aed279096403"
+}

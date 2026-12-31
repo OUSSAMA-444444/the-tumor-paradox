@@ -2,30 +2,33 @@ import * as ort from 'onnxruntime-web/wasm'
 import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
 import type { Model, Prediction, Upload } from './api'
 import { catalog, sha256 } from './manifest.json'
+import { sha256 as mobilenetHash } from './mobilenet.json'
+import { mobileNetInput } from './mobilenet-input'
 import { encode } from './decode'
 import { control, prepare, previewSlice, type Slice } from './prepare'
 
 ort.env.wasm.numThreads = 1
 ort.env.wasm.wasmPaths = { wasm: new URL(wasm, self.location.href).href }
 const labels = catalog.class_order
+const modelHashes = { ...sha256, MNV3: mobilenetHash }
 const sessions = new Map<Model, ort.InferenceSession>()
 
 async function session(model: Model) {
   const cached = sessions.get(model)
   if (cached) return cached
-  if (!Object.hasOwn(sha256, model)) throw Error('Unknown classifier.')
+  if (!Object.hasOwn(modelHashes, model)) throw Error('Unknown classifier.')
   const response = await fetch('/models/' + model + '.onnx', { redirect: 'error' })
   if (!response.ok) throw Error('Could not download ' + model + '. Check your connection and retry.')
   const bytes = await response.arrayBuffer()
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-  if (Array.from(digest, (x) => x.toString(16).padStart(2, '0')).join('') !== sha256[model])
+  if (Array.from(digest, (x) => x.toString(16).padStart(2, '0')).join('') !== modelHashes[model])
     throw Error('Model verification failed. Reload the page and retry.')
   const loaded = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] })
   sessions.set(model, loaded)
   return loaded
 }
 
-async function run(model: Model, slice: Slice, hidden?: Uint8ClampedArray, explain = false) {
+function nativeInput(model: Model, slice: Slice, hidden?: Uint8ClampedArray) {
   const crop = model.startsWith('B')
   if (crop && !slice.roi) throw Error('An aligned expert mask is required for this model.')
   const roi = crop ? slice.roi : null
@@ -38,6 +41,14 @@ async function run(model: Model, slice: Slice, hidden?: Uint8ClampedArray, expla
   hidden?.forEach((value, i) => {
     if (value) pixels[i] = 0
   })
+  return { roi, pixels, height: h, width: w }
+}
+
+async function run(model: Model, slice: Slice, hidden?: Uint8ClampedArray, explain = false) {
+  const mobile = model === 'MNV3' ? mobileNetInput(slice) : null
+  const { roi, pixels, height: h, width: w } = mobile
+    ? { ...mobile, height: mobile.size, width: mobile.size }
+    : nativeInput(model, slice, hidden)
   const runtime = await session(model)
   const image = new ort.Tensor('float32', pixels, [1, 1, h, w])
   const start = performance.now()

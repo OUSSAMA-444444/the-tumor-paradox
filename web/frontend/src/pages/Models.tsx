@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft, ArrowRight, ScanLine } from 'lucide-react'
 import { Slice, useInitialExample } from '../components/Slice'
+import { localWorkspace } from '../platform'
+import mobileNet from '../experiments/mobilenet.json'
 import '../styles/lab.css'
 import '../styles/models.css'
 
-const ids = ['A1', 'A2', 'B1', 'B2'] as const
+const ids = ['A1', 'A2', 'B1', 'B2', 'MNV3'] as const
 const channels = [16, 32, 64, 128]
 const strides = [2, 2, 2, 1]
 
@@ -92,6 +94,37 @@ function architecture(height: number, width: number, pyramid: boolean) {
   ]
 }
 
+function mobileNetArchitecture() {
+  const headParams = 577 * 3
+  return [
+    {
+      label: 'Preprocess', title: 'Crop and normalize',
+      shape: tensor(3, mobileNet.inputSize, mobileNet.inputSize), params: 0,
+      detail: 'Window the nonzero intensities at the 1st and 99th percentiles. Center a crop around the mask with a 20% margin on each side, resize to 128 × 128, then repeat the grayscale values across three channels and apply ImageNet normalization.',
+    },
+    {
+      label: 'Frozen encoder', title: 'ImageNet feature blocks',
+      shape: tensor(48, 8, 8), params: mobileNet.frozenParameters,
+      detail: 'The first nine feature modules kept their ImageNet weights. Inverted residual blocks use depthwise convolutions, with squeeze-and-excitation in selected blocks.',
+    },
+    {
+      label: 'Fine-tuned blocks', title: 'Adapt features to MRI',
+      shape: tensor(576, 4, 4), params: mobileNet.model.parameters - mobileNet.frozenParameters - headParams,
+      detail: 'After training the new classifier with the backbone frozen, we unfroze the final feature modules and trained them with a lower learning rate than the classifier.',
+    },
+    {
+      label: 'Pooling', title: 'Global average pooling',
+      shape: '576 values', params: 0,
+      detail: 'Each of the 576 final feature maps is averaged over its 4 × 4 grid. These maps also supply the Grad-CAM view in Experiments.',
+    },
+    {
+      label: 'Head', title: 'Linear classification head',
+      shape: '576 → 3', params: headParams,
+      detail: 'The new head predicts meningioma, glioma or pituitary tumor. Softmax converts the three logits to scores for this slice.',
+    },
+  ]
+}
+
 // A diagram of map stacks and descriptors, independent of model weights.
 function Diagram({ index, pyramid }: { index: number, pyramid: boolean }) {
   if (index <= 5) {
@@ -129,18 +162,19 @@ export default function Models() {
   const sample = useInitialExample()
   const [model, setModel] = useState<typeof ids[number]>('A1')
   const [step, setStep] = useState(0)
-  const roi = model.startsWith('B')
+  const mobile = model === 'MNV3'
+  const roi = model.startsWith('B') || mobile
   const pyramid = model.endsWith('2')
   const width = roi ? sample.roi[2] : sample.width
   const height = roi ? sample.roi[3] : sample.height
-  const stages = [
-    {
-      label: 'MRI input', title: roi ? 'Expert-guided input' : 'Whole MRI slice',
-      shape: tensor(1, sample.height, sample.width), params: 0,
-      detail: roi ? 'The source slice needs an expert mask to locate the tumor. The mask determines the crop and never enters the network as a second channel.' :
-        'The model sees the full single-channel image, including surrounding anatomy. It requires no tumor mask. Select B1 or B2 to see how an expert annotation changes the field of view.',
-    },
-    {
+  const input = {
+    label: 'MRI input', title: roi ? 'Expert-guided input' : 'Whole MRI slice',
+    shape: tensor(1, sample.height, sample.width), params: 0,
+    detail: roi ? 'An expert mask locates the tumor and defines the crop. The network receives only MRI intensities.' :
+      'The model sees the full single-channel image, including surrounding anatomy. It requires no tumor mask. Select a tumor ROI model to see how an expert annotation changes the field of view.',
+  }
+  const stages = mobile ? [input, ...mobileNetArchitecture()] : [
+    input, {
       label: 'Preprocess', title: roi ? 'Normalize, then crop' : 'Normalize the slice',
       shape: tensor(1, height, width), params: 0,
       detail: 'Nonzero pixels are standardized using the slice mean and standard deviation over the foreground. Background stays zero. ' +
@@ -158,29 +192,31 @@ export default function Models() {
         <Link className="text-link" state={{example: sample.name}} to="/mri-lab"><ScanLine />MRI Lab</Link>
       </div>
       <div className="model-choice" role="group" aria-label="Select model">
-        {ids.map(id => <button key={id} type="button" aria-pressed={id === model} onClick={() => setModel(id)}>
-          <strong>{id}</strong><span>{id[0] === 'A' ? 'Whole MRI' : 'Tumor ROI'}<small>{id[1] === '1' ? 'Global average' : 'Spatial pyramid'}</small></span>
+        {ids.map(id => <button key={id} type="button" aria-pressed={id === model} onClick={() => { setModel(id); setStep(0) }}>
+          <strong>{id}</strong><span>{id === 'MNV3' ? 'MobileNetV3-Small' : id[0] === 'A' ? 'Whole MRI' : 'Tumor ROI'}
+            <small>{id === 'MNV3' ? 'Fine-tuned' : id[1] === '1' ? 'Global average' : 'Spatial pyramid'}</small></span>
         </button>)}
       </div>
       <div className="architecture">
         <div className="architecture-title">
-          <h2>{model} · {roi ? 'Tumor ROI' : 'Whole MRI'} + {pyramid ? 'Spatial pyramid pooling' : 'Global average pooling'}</h2>
+          <h2>{mobile ? 'MobileNetV3-Small · Fine-tuned tumor ROI' : `${model} · ${roi ? 'Tumor ROI' : 'Whole MRI'} + ${pyramid ? 'Spatial pyramid pooling' : 'Global average pooling'}`}</h2>
           <span><strong>{format(total)}</strong> parameters</span>
         </div>
-        {import.meta.env.DEV && <CheckpointStatus id={model} total={total} />}
-        <div className="flow" role="group" aria-label="Architecture stages">
+        {import.meta.env.DEV && !mobile && <CheckpointStatus id={model} total={total} />}
+        <div className="flow" data-mobile={mobile} role="group" aria-label="Architecture stages">
           {stages.map(({label, shape}, i) => (
             <button type="button" key={label} aria-pressed={i === step} onClick={() => setStep(i)}>
               <span className="diagram">{i < 2 ? <Slice sample={sample} mode={roi && i === 1 ? 'roi' : 'original'}
-                contour={roi && i === 0} /> : <Diagram index={i} pyramid={pyramid} />}</span>
+                contour={roi && i === 0} /> : <Diagram index={mobile && i >= 4 ? i + 2 : i} pyramid={pyramid} />}</span>
               <strong>{label}</strong>
               <small>{shape}</small>
             </button>
           ))}
         </div>
         <p className="diagram-note">{sample.image ? sample.name + ' development slice' : 'Atlas illustration with example dimensions'}.
-          {' '}Feature maps are illustrative. Dimensions follow channels × height × width.</p>
+          {' '}Feature maps{mobile ? ' and the example crop are' : ' are'} illustrative. Dimensions follow channels × height × width.</p>
       </div>
+      {mobile && !localWorkspace && <Link className="text-link" state={{ model, example: sample.name }} to="/experiments">Try MobileNetV3-Small</Link>}
       <div className="stage-info">
         <div aria-live="polite">
           <div className="stage-count">Stage {step + 1} of {stages.length}</div>

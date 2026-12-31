@@ -81,6 +81,8 @@ export default function Experiments() {
       const selected = available.find(item => item.name === state?.example) ?? available[0]
       setInputs(available)
       selectInput(selected ?? null)
+      const requested = config.models.find(item => item.id === state?.model)
+      if (requested && selected?.roi) setModels([requested.id])
       setUploadMode(!selected)
     })
     return () => { request.current?.abort(); closeBrowser() }
@@ -217,7 +219,7 @@ export default function Experiments() {
                 <button type="button" onClick={() => selectInput(null)}>Remove MRI</button>
               </div>
               {hasMask ? <button className="remove-mask" type="button" onClick={() => removeMask(custom)}>Remove mask</button> :
-                <p className="experiment-note">Optional aligned binary PNG, same size as the slice. A mask enables B1, B2 and occlusion.</p>}
+                <p className="experiment-note">Add an aligned binary PNG mask to use the crop models or run the masking experiment.</p>}
             </>}
           </div>}
           <div className="exp-model-title"><h2>Models</h2>
@@ -231,7 +233,8 @@ export default function Experiments() {
             {catalog?.models.map(item => <button className="exp-model" type="button" key={item.id}
               disabled={item.input_kind === 'roi' && !hasMask} aria-pressed={models.includes(item.id)} onClick={() => selectModel(item.id)}>
               <strong>{item.id}</strong>
-              <span>{item.input_kind === 'whole' ? 'Whole MRI' : 'Tumor ROI'}<small>{item.pooling === 'aap' ? 'Global average' : 'Spatial pyramid'}</small></span>
+              <span>{item.id === 'MNV3' ? 'MobileNetV3-Small' : item.input_kind === 'whole' ? 'Whole MRI' : 'Tumor ROI'}
+                <small>{item.id === 'MNV3' ? 'Fine-tuned · Tumor ROI' : item.pooling === 'aap' ? 'Global average' : 'Spatial pyramid'}</small></span>
               <i>{models.includes(item.id) && <Check />}</i>
             </button>)}
           </div>
@@ -246,7 +249,7 @@ export default function Experiments() {
             {input ? <ExperimentScan key={input.name + model + view} input={input} example={!uploadMode} crop={activeROI ?? null}
               view={view} heat={heat} occlusion={occlusion} /> :
               <div className="exp-empty"><ScanLine /><h2>{uploadMode ? 'Choose an MRI slice' : 'MRI preview'}</h2>
-                <p>{uploadMode ? 'Select a de-identified grayscale PNG or JPEG. Add an aligned mask to compare all four models or hide the tumor.' : localWorkspace ? 'Connect to the local API to begin.' : 'Choose an example with an expert mask.'}</p>
+                <p>{uploadMode ? 'Select a de-identified grayscale PNG or JPEG. Add an aligned mask to compare every model or hide the tumor.' : localWorkspace ? 'Connect to the local API to begin.' : 'Choose an example with an expert mask.'}</p>
               </div>}
             {current && <div className="analysis-tools">
               <button type="button" aria-pressed={view === 'original'} disabled={!!busy} onClick={() => setView('original')}>Original</button>
@@ -280,6 +283,7 @@ export default function Experiments() {
             {view === 'gradcam' ? 'Brighter regions contribute more to this Grad-CAM map. Attribution alone cannot establish what caused a prediction.' :
               occlusion && view !== 'original' ? 'Drag the divider to compare the two views. The control covers nonzero pixels outside the tumor, which can include areas outside the skull. Masking can introduce artificial edges.' :
               occlusion ? 'Select Tumor hidden or Control hidden to inspect the corresponding scores and compare the images.' :
+              model === 'MNV3' ? 'MobileNetV3-Small uses an expert-guided crop. The highlighted area is resized to 128 × 128 pixels before classification.' :
               current.roi_xywh ? 'This model uses an expert-guided crop with a 20% margin. Use A1 or A2 to test tumor hiding on the whole slice.' :
               hasMask ? 'Choose Hide tumor to compare three runs with the same whole-image model, or select a class and inspect its Grad-CAM map.' :
                 'An aligned expert mask is required for tumor hiding. Grad-CAM is available on the full image.'}

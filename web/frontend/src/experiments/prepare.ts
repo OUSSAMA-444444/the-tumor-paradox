@@ -2,7 +2,7 @@ import type { Box, Upload } from './api'
 import { decode, encode } from './decode'
 import { minStd } from './manifest.json'
 
-function bounds(mask: Uint8ClampedArray, width: number, height: number, margin: number): Box {
+export function bounds(mask: Uint8ClampedArray, width: number, height: number, margin: number): Box {
   let left = width,
     top = height,
     right = 0,

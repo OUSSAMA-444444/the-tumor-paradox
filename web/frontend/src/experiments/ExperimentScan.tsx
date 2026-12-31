@@ -56,7 +56,7 @@ export function ExperimentScan({ input, example, crop, view, heat, occlusion }: 
             {comparing && <g clipPath={'url(#' + id + 'after)'}>
               <rect width={width} height={height} mask={'url(#' + id + 'mask)'} fill={'rgb(' + [fill,fill,fill].join(' ') + ')'} />
             </g>}
-            {activation && <image href={png(activation.heatmap_png_base64)} x={x} y={y} width={w} height={h}
+            {activation && <image href={png(activation.heatmap_png_base64)} x={x} y={y} width={w} height={h} preserveAspectRatio="none"
               filter={'url(#' + id + 'heat)'} opacity={opacity / 100} />}
             {mark && input.contour && <path d={input.contour} stroke="var(--tumor)" strokeWidth={2}
               vectorEffect="non-scaling-stroke" fill="none" strokeLinejoin="round" />}

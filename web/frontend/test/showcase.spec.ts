@@ -48,12 +48,12 @@ for (const width of [390, 1280]) {
     await page.getByText('Remove mask').waitFor()
     expect(weights.size).toBe(0)
     await page.getByText('Select all').click()
-    await page.getByText('Compare 4 models').click()
-    await expect(page.locator('.model-results button')).toHaveCount(4, { timeout: 15000 })
-    expect(weights.size).toBe(4)
+    await page.getByText('Compare 5 models').click()
+    await expect(page.locator('.model-results button')).toHaveCount(5, { timeout: 15000 })
+    expect(weights.size).toBe(5)
     await page.getByText('Hide tumor', { exact: true }).click()
     await expect(page.locator('.effects button')).toHaveCount(3)
-    await page.locator('.model-results button').last().click()
+    await page.locator('.model-results button').nth(3).click()
     await page.getByText('Grad-CAM', { exact: true }).click()
     await expect(page.locator('.heat-legend')).toBeVisible()
     await expect(page.locator('.scan-frame > svg')).toHaveAttribute('viewBox', '8 7 28 21')
@@ -61,7 +61,7 @@ for (const width of [390, 1280]) {
     await expect(page.locator('.heat-legend, .score-header')).toHaveCount(0)
     await expect(page.locator('.scan-heading')).toContainText('512 × 512')
     await expect(page.locator('.exp-model').last()).toBeEnabled()
-    await button('Compare 4 models').click()
+    await button('Compare 5 models').click()
     await expect(page.locator('.score-header')).toContainText('A1')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await page.getByText('View the recorded masking experiment').click()
@@ -86,10 +86,10 @@ test('all three built-in pairs support comparison, masking and Grad-CAM without 
     await button(name).click()
     await expect(page.locator('.sample-label')).toContainText(name)
     await expect(page.locator('.score-header, .heat-legend')).toHaveCount(0)
-    await button('Compare 4 models').click()
+    await button('Compare 5 models').click()
     const models = page.locator('.model-results button')
-    await expect(models).toHaveCount(4, { timeout: 15000 })
-    for (let i = 0; i < 4; i++) {
+    await expect(models).toHaveCount(5, { timeout: 15000 })
+    for (let i = 0; i < 5; i++) {
       await models.nth(i).click()
       await button('Grad-CAM').click()
       await expect(page.locator('.heat-legend')).toBeVisible()
@@ -104,6 +104,45 @@ test('all three built-in pairs support comparison, masking and Grad-CAM without 
     }
   }
   expect(unexpected).toEqual([])
+})
+
+test('MobileNet uses the fine-tuned checkpoint and its own crop policy', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const selector = page.getByRole('button', { name: /MNV3 MobileNetV3-Small/ })
+  const scores = page.locator('.score-bars button')
+
+  async function verifyPrediction(crop: string, expected: number[]) {
+    await button('Run Prediction').click()
+    await expect(page.locator('.score-header')).toContainText('MobileNetV3-Small')
+    await expect(page.locator('.scan-frame > svg')).toHaveAttribute('viewBox', crop)
+    // Full-score tooltips retain more precision than the displayed percentages.
+    for (const [i, percent] of expected.entries()) {
+      const score = parseFloat((await scores.nth(i).getAttribute('title'))!)
+      expect(Math.abs(score - percent)).toBeLessThan(0.003)
+    }
+  }
+
+  await page.goto('/models')
+  await selector.click()
+  await expect(page.getByRole('heading', { name: /MobileNetV3-Small/ })).toBeVisible()
+  await button('Frozen encoder 48 × 8 × 8').click()
+  await expect(page.getByRole('heading', { name: 'ImageNet feature blocks' })).toBeVisible()
+  await page.getByRole('link', { name: 'Try MobileNetV3-Small' }).click()
+  await expect(selector).toHaveAttribute('aria-pressed', 'true')
+  await button('Meningioma').click()
+  // Reference probabilities from PyTorch with the published checkpoint and training preprocessing.
+  await verifyPrediction('87 247 154 154', [86.90283, 13.04904, 0.04815])
+
+  await button('Upload').click()
+  await page.getByLabel('MRI file').setInputFiles(grayscale(64))
+  await expect(button('Add expert mask')).toBeEnabled()
+  await expect(selector).toBeDisabled()
+  await page.getByLabel('Mask file').setInputFiles(grayscale(64, true))
+  await selector.click()
+  await verifyPrediction('8 4 28 28', [0.75566, 99.20014, 0.04419])
+  await button('Grad-CAM').click()
+  await expect(page.locator('.heat-legend')).toContainText('Glioma')
+  await expect(button('Hide tumor')).toHaveCount(0)
 })
 
 test('a mismatched sample mask leaves uploads available and allows retry', async ({ page }) => {
