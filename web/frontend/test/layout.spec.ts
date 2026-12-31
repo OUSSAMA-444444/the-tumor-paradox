@@ -16,6 +16,7 @@ for (const [width, height] of [[1440, 900], [1280, 720], [1024, 600], [768, 1024
     await expect(page.getByLabel('GitHub repository')).toHaveAttribute('href', 'https://github.com/OUSSAMA-444444/the-tumor-paradox')
     const explore = page.getByText('Scroll to explore')
     await expect(explore).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('link', { name: 'Try the guided demo' })).toBeInViewport({ ratio: 1 })
     const subtitle = await page.locator('.title-block').boundingBox()
     expect(subtitle!.y + subtitle!.height).toBeLessThan((await explore.boundingBox())!.y)
     await explore.click()

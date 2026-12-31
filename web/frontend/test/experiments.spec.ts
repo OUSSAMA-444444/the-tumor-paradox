@@ -73,6 +73,8 @@ test.describe('verified local inference', () => {
     await expect(page.locator('.scan-heading')).toContainText('64 × 64')
     const roi = page.locator('.exp-model').nth(2)
     await expect(roi).toBeDisabled()
+    await expect(button('Run Prediction')).toBeDisabled()
+    await page.getByRole('checkbox', { name: /de-identified brain MRI/ }).check()
     await button('Run Prediction').click()
     await expect(page.locator('.score-bars button')).toHaveCount(3)
     await expect(button('Hide tumor')).toHaveCount(0)

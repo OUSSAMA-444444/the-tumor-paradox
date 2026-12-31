@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { Model, Occlusion, Prediction, View } from './api'
-import { percent, title, viewNames } from './api'
+import { modelName, percent, title, viewNames } from './api'
 
 type Props = {
   predictions: Prediction[]
@@ -29,12 +29,12 @@ export function Scores({ predictions, active, view, occlusion, selectedClass, on
     {predictions.length > 1 && <div className="model-results">
       <h2>{different ? 'Models disagree' : 'Models agree'}</h2>
       {occlusion && <small>Original inputs</small>}
-      {predictions.map(p => <button key={p.model} type="button" aria-pressed={p.model === active.model} onClick={() => onModel(p.model)}>
+      {predictions.map(p => <button key={p.model} type="button" title={modelName(p.model)} aria-pressed={p.model === active.model} onClick={() => onModel(p.model)}>
         <b>{p.model}</b><span>{title(p.predicted_class)}</span><span>{percent(p.probabilities[p.predicted_class])}</span>
       </button>)}
     </div>}
     <div className="score-header" aria-live="polite">
-      <span>{active.model} · {view === 'gradcam' ? 'Original' : viewNames[view]}</span>
+      <span>{modelName(active.model)} · {view === 'gradcam' ? 'Original' : viewNames[view]}</span>
       <span>{visible.inference_ms.toFixed(1)} ms</span>
       <h2>{title(predicted)}</h2><strong>{percent(visible.probabilities[predicted])}</strong>
     </div>

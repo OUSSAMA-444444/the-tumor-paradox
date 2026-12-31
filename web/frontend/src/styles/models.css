@@ -8,6 +8,12 @@
 .model-choice strong { font: 800 1.8em var(--display); letter-spacing: -.05em; }
 .model-choice span { font-weight: 650; }
 .model-choice small { display: block; margin-top: .32em; font-size: .9em; color: var(--muted); font-weight: normal; }
+.model-choice span { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 1101px) {
+  .model-choice { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.35fr); }
+  .model-choice button { padding-inline: 1em; gap: .65em; }
+  .flow[data-mobile=true] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 .model-choice button[aria-pressed=true], .flow button[aria-pressed=true] {
   background: linear-gradient(140deg, #093047, #041729);
   border-color: var(--cyan);

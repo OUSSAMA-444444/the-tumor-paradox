@@ -22,6 +22,7 @@
 .about-intro p { max-width: min(51%, 48ch); }
 .about-study p + p { margin-top: 1em; }
 .about-study .text-link { margin-top: 1.5rem; color: var(--cyan); }
+.about-links { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
 .about-study p a { text-decoration: underline; text-underline-offset: .2em; color: var(--text); }
 .about-study a:hover { color: var(--cyan); }
 .about-study section {

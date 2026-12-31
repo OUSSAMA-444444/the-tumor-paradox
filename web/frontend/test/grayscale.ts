@@ -1,7 +1,7 @@
 import { crc32, deflateSync } from 'node:zlib'
 
 // Generate synthetic grayscale upload fixtures in memory. No patient files in tests.
-export function grayscale(width: number, mask = false) {
+export function grayscale(width: number, kind: boolean | 'two-tone' = false) {
   function chunk(type: string, data: Buffer) {
     const payload = Buffer.concat([Buffer.from(type), data])
     const length = Buffer.alloc(4)
@@ -17,8 +17,9 @@ export function grayscale(width: number, mask = false) {
   const pixels = Buffer.alloc((width + 1) * 64)
   for (let y = 0; y < 64; ++y) {
     for (let x = 0; x < width; ++x) {
-      pixels[y * (width + 1) + 1 + x] = mask
-        ? Number(x >= 12 && x < 32 && y >= 10 && y < 25)
+      pixels[y * (width + 1) + 1 + x] = kind === 'two-tone'
+        ? (x < width / 2 ? 100 : 180)
+        : kind ? Number(x >= 12 && x < 32 && y >= 10 && y < 25)
         : 1 + ((x * y + y) % 254)
     }
   }

@@ -2,7 +2,7 @@ import type { Box, Upload } from './api'
 import { decode, encode } from './decode'
 import { minStd } from './manifest.json'
 
-function bounds(mask: Uint8ClampedArray, width: number, height: number, margin: number): Box {
+export function bounds(mask: Uint8ClampedArray, width: number, height: number, margin: number): Box {
   let left = width,
     top = height,
     right = 0,
@@ -30,6 +30,13 @@ export async function prepare(source: Upload) {
   const mean = values.reduce((a, b) => a + b, 0) / values.length
   const std = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length)
   if (!(std > minStd)) throw Error('The image needs nonzero foreground with varying intensity.')
+  // Reject low-detail graphics. A range of intensities cannot establish that an image is MRI.
+  const levels = new Set<number>()
+  for (const value of values) {
+    levels.add(value)
+    if (levels.size === 8) break
+  }
+  if (levels.size < 8) throw Error('This image has too few grayscale levels. Choose an original brain MRI slice.')
   const image = Float32Array.from(pixels, (x) => (x ? (x - mean) / std : 0))
   let mask: Uint8ClampedArray | null = null
   let roi: Box | null = null

@@ -34,6 +34,11 @@
 .opening { margin-top: calc(-1 * var(--screen)); opacity: var(--intro, 1); }
 .opening, .story-step { pointer-events: none; }
 .opening :is(a,.title-block), .step-content { pointer-events: auto; }
+.opening-demo { margin-top: 1.25rem; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .opening .title-block { top: 55%; }
+  .opening-demo { margin-top: .85rem; }
+}
 .slice-caption {
   opacity: var(--stack-opacity, 0);
   text-align: center;
@@ -179,7 +184,7 @@
 .angle-controls button[aria-disabled=true] { opacity: .4; cursor: default; }
 .angle-controls button:not([aria-disabled=true]):hover, .drag-area:focus-visible + .angle-controls { color: var(--cyan); }
 .illustration-note { right: calc(var(--gutter) + 60px); bottom: calc(3% + 22px); transform: translateY(50%); }
-.story[data-reading] :is(.rotation, .illustration-note, .explore) { visibility: hidden; }
+.story[data-reading] :is(.rotation, .illustration-note, .explore, .opening-demo) { visibility: hidden; }
 .story-index { display: flex; align-items: center; gap: 5px; color: var(--cyan); font-weight: 550; }
 .story-index i { width: 16px; height: 2px; background: #61748d; }
 .story-index i[data-current=true] { background: currentColor; }

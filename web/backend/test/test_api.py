@@ -161,6 +161,10 @@ class LocalIntegration(Client):
         self.assertEqual(result["source_kind"], "converted_upload")
         jpeg = {"image_base64": file_bytes(grid.astype(np.uint8), "JPEG")}
         await self.request("predict", {"model": "A2", "source": jpeg})
+        graphic = {"image_base64": png_base64(np.where(grid % 64 < 32, 100, 180).astype(np.uint8))}
+        rejected = await self.request("preview", graphic, 422)
+        self.assertIn("too few grayscale levels", rejected["detail"])
+        await self.request("predict", {"model": "A1", "source": graphic}, 422)
         for bad in [np.zeros_like(mask), mask[:30], mask // 2, np.eye(64, dtype=np.uint8) * 2]:
             await self.request("predict", {"model": "B1", "source": {**source, "mask_base64": png_base64(bad)}}, 422)
         for bad, status in [

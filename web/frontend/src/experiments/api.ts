@@ -2,7 +2,7 @@ import { localWorkspace } from '../platform'
 import { browserRequest } from './browser'
 import sampleHashes from './samples.json'
 
-export type Model = 'A1' | 'A2' | 'B1' | 'B2'
+export type Model = 'A1' | 'A2' | 'B1' | 'B2' | 'MNV3'
 export type Box = [number, number, number, number]
 export type Upload = { image_base64: string, mask_base64?: string }
 export type Input = {
@@ -47,6 +47,7 @@ export const viewNames = {
 }
 export const png = (data: string) => 'data:image/png;base64,' + data
 export const title = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
+export const modelName = (model: Model) => model === 'MNV3' ? 'MobileNetV3-Small' : model
 export const percent = (score: number) => {
   if (score > 0 && score < .0005) return '<0.1%'
   if (score < 1 && score > .9995) return '>99.9%'

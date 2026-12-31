@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { strict as assert } from 'node:assert'
 
 // Vite copies public/ verbatim. Reject unexpected files even if nothing imports them.
 const required = new Set(['index.html', 'brain.svg', 'brain.webp', 'anatomy.glb', 'sections.webp'])
 const { sha256, catalog } = JSON.parse(readFileSync('src/experiments/manifest.json', 'utf8'))
+const mobileNet = JSON.parse(readFileSync('src/experiments/mobilenet.json', 'utf8'))
+const modelHashes = { ...sha256, [mobileNet.model.id]: mobileNet.sha256 }
 const samples = JSON.parse(readFileSync('src/experiments/samples.json', 'utf8'))
 for (const label of catalog.class_order) {
   for (const suffix of ['.png', '-mask.png']) {
@@ -16,17 +18,18 @@ for (const label of catalog.class_order) {
     required.add(path)
   }
 }
-for (const model of ['A1', 'A2', 'B1', 'B2']) {
+for (const [model, hash] of Object.entries(modelHashes)) {
   const path = 'models/' + model + '.onnx'
   assert.equal(
     createHash('sha256')
       .update(readFileSync(join('dist', path)))
       .digest('hex'),
-    sha256[model],
+    hash,
   )
   required.add(path)
 }
-for (const name of readdirSync('dist', { recursive: true, encoding: 'utf8' })) {
+for (const entry of readdirSync('dist', { recursive: true, encoding: 'utf8' })) {
+  const name = entry.replaceAll(sep, '/')
   if (name === 'models' || name === 'samples' || name === 'assets' || required.delete(name)) continue
   assert.match(name, /^assets\/[\w.-]+\.(js|css|woff2?|wasm)$/, 'Unexpected public asset: ' + name)
   if (!/\.(js|css)$/.test(name)) continue

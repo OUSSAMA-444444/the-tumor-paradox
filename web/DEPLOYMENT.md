@@ -2,7 +2,7 @@
 
 ## Vercel settings
 
-Use a revision containing all four `web/frontend/public/models/*.onnx` files, `web/frontend/src/experiments/manifest.json`, and the updated npm lockfile. A Git integration can only build files present in the selected remote revision. If importing the repository, configure these settings before starting a deployment.
+Use a revision containing all five `web/frontend/public/models/*.onnx` files, the model manifests in `web/frontend/src/experiments/`, and the npm lockfile. A Git integration can only build files present in the selected remote revision. If importing the repository, configure these settings before starting a deployment.
 
 | Setting | Value |
 | --- | --- |
@@ -18,7 +18,7 @@ Use a revision containing all four `web/frontend/public/models/*.onnx` files, `w
 
 Include the six PNGs in `web/frontend/public/samples/` and their integrity hashes in `web/frontend/src/experiments/samples.json`. Only these three [development examples](README.md#run-an-experiment-in-the-browser) and their aligned masks are intended for public download. The showcase build checks each file against its hash and rejects unexpected assets. If the browser cannot verify a pair, visitors can still choose **Upload**.
 
-**Experiments** performs new predictions, comparisons, Grad-CAM and matched occlusion in a dedicated browser worker. It downloads ONNX Runtime Web and selected models from the same origin. The four exported models total about 4.75 MB and the WebAssembly runtime is about 14.85 MB before compression. The files are publicly downloadable and count toward hosting bandwidth. The build and worker check the model hashes against the export manifest. The browser sends no image or mask to an inference service. There is no backend URL, API key or Python step in the Vercel build.
+**Experiments** performs new predictions, comparisons, Grad-CAM and matched occlusion in a dedicated browser worker. It downloads ONNX Runtime Web and selected models from the same origin. All five model files total about 8.5 MB and the WebAssembly runtime is about 14.85 MB before compression. The files are publicly downloadable and count toward hosting bandwidth. The build and worker check the model hashes against the export manifests. The browser sends no image or mask to an inference service. There is no backend URL, API key or Python step in the Vercel build.
 
 Use a current browser with HTTPS or localhost, WebAssembly SIMD, Web Crypto, OffscreenCanvas and DecompressionStream. Sessions close when the visitor leaves the workspace. The recorded development analysis remains available at `/experiments/recorded`. MRI Lab and Models use the illustrated atlas in this build.
 
@@ -43,6 +43,8 @@ uv pip install --python .venv/bin/python -r web/requirements-export.txt
 ```
 
 The exporter uses the same verified loader as FastAPI. It preserves dynamic native sizes, group normalization and the overlap of adaptive pooling bins on odd feature maps. For this linear head, each average-pooling bin distributes its coefficient over its pixels. Summing these coefficients per channel and dividing by spatial area gives the spatial mean of the class-logit gradient used by Grad-CAM. The graph then applies ReLU and bilinear interpolation at input resolution. Revisit this derivation if the architecture changes.
+
+To rebuild only the browser MobileNet, use the [fine-tuning environment](../fine_tuning/README.md), install `web/requirements-export.txt`, and run `python -m web.export_mobilenet` from the repository root. This checks the published checkpoint hash, then writes `MNV3.onnx` and `mobilenet.json`. The private FastAPI reference remains scoped to A1–B2.
 
 With the verified FastAPI runtime on loopback port 8000, run `TUMOR_TEST_LOCAL=1 npm run test:showcase -- --workers=1` from `web/frontend`. The test runner compares synthetic inputs against PyTorch, including probabilities, crop coordinates, heatmap pixels and matched controls. These are software equivalence checks. They do not evaluate clinical performance.
 
