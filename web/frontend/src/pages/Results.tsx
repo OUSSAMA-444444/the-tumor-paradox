@@ -44,7 +44,7 @@ export default function Results() {
     </Suspense>
     <div className="result-source">
       <a className="text-link" href={report}>Read the report (PDF) <ArrowUpRight size={17} /></a>
-      <a className="text-link" href={repository + (classification ? '#classification-results' : '/blob/main/notbooks/phase_7_attribution_occlusion.ipynb')}>
+      <a className="text-link" href={repository + (classification ? '#classification-results' : '/blob/main/notebooks/phase_7_attribution_occlusion.ipynb')}>
         {classification ? 'Study design and results' : 'Attribution and occlusion notebook'} <ArrowUpRight size={17} />
       </a>
     </div>

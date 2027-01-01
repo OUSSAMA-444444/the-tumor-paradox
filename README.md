@@ -10,7 +10,7 @@ We trained classifiers to distinguish meningioma, glioma and pituitary tumor on 
 
 ![Three contrast-enhanced MRI slices showing meningioma, glioma and pituitary tumor from left to right.](assets/mri-examples.png)
 
-*From left to right, meningioma, glioma and pituitary tumor. Each slice uses its own contrast window. [Explore the dataset](notbooks/01_dataset_exploration.ipynb).*
+*From left to right, meningioma, glioma and pituitary tumor. Each slice uses its own contrast window. [Explore the dataset](notebooks/01_dataset_exploration.ipynb).*
 
 ## Try the experiment
 
@@ -26,7 +26,7 @@ In the [full workspace](https://the-tumor-paradox.vercel.app/experiments), compa
 
 ## Study design
 
-The [Cheng dataset](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) contains **3,064 slices from 233 patients**. The [main study split](notbooks/03_dataset_splitting.ipynb) keeps each patient’s slices together, with 186 patients for five-fold development cross-validation and 47 for independent testing.
+The [Cheng dataset](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) contains **3,064 slices from 233 patients**. The [main study split](notebooks/03_dataset_splitting.ipynb) keeps each patient’s slices together, with 186 patients for five-fold development cross-validation and 47 for independent testing.
 
 Four independently trained models share a [four-block convolutional architecture](src/models.py). Comparing A1 with B1, or A2 with B2, changes the input while keeping pooling fixed.
 
@@ -54,7 +54,7 @@ A [separate transfer learning experiment](fine_tuning/README.md) fine-tuned an I
 
 [Grad-CAM](https://the-tumor-paradox.vercel.app/results) shows where image features are associated with a class score. Overlap with an expert mask measures spatial alignment. A heatmap alone cannot establish causal reliance.
 
-The [occlusion notebook](notbooks/phase_7_attribution_occlusion.ipynb) compares the original slice with two edits. One replaces the tumor pixels with the foreground mean. The control moves the same mask to a nearby region outside the tumor and applies the same replacement.
+The [occlusion notebook](notebooks/phase_7_attribution_occlusion.ipynb) compares the original slice with two edits. One replaces the tumor pixels with the foreground mean. The control moves the same mask to a nearby region outside the tumor and applies the same replacement.
 
 ![A glioma slice with its expert mask, contour, overlay, isolated tumor, tumor-centered crop and tumor-hidden view.](assets/glioma-annotations.png)
 
@@ -79,9 +79,9 @@ Open [the local preview](http://127.0.0.1:5183/). See the [platform guide](web/R
 
 | Task | Start here |
 | :--- | :--- |
-| Inspect the data | [Notebooks](notbooks/) · [Annotation validation](notbooks/02_dataset_validation.ipynb) · [Integrity checks](dataset_integrity.py) |
-| Trace the main experiment | [Preprocessing](src/data/) · [Configurations](configs/) · [Training](src/training/) · [Kaggle notebook](notbooks/phase_6_training_kaggle.ipynb) |
-| Review evaluation | [Metrics and statistics](src/evaluation/) · [Independent test script](scripts/evaluate_independent_test.py) · [Attribution and occlusion](notbooks/phase_7_attribution_occlusion.ipynb) |
+| Inspect the data | [Notebooks](notebooks/) · [Annotation validation](notebooks/02_dataset_validation.ipynb) · [Integrity checks](dataset_integrity.py) |
+| Trace the main experiment | [Preprocessing](src/data/) · [Configurations](configs/) · [Training](src/training/) · [Kaggle notebook](notebooks/phase_6_training_kaggle.ipynb) |
+| Review evaluation | [Metrics and statistics](src/evaluation/) · [Independent test script](scripts/evaluate_independent_test.py) · [Attribution and occlusion](notebooks/phase_7_attribution_occlusion.ipynb) |
 | Replay MobileNetV3-Small | [Protocol and checkpoint](fine_tuning/README.md) · [Training record](fine_tuning/artifacts/progressive_results.json) |
 | Explore the application | [Frontend](web/frontend/) · [Browser inference](web/frontend/src/experiments/) · [Local backend](web/backend/) · [Final report](web/frontend/public/report.pdf) |
 

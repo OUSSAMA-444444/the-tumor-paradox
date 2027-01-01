@@ -12,7 +12,7 @@ from dataset_integrity import open_project_file_without_links
 SOURCE_FILES = frozenset({
     "dataset_integrity.py", "requirements-colab.txt", "scripts/prepare_colab_bundle.py",
     "configs/training.json", "configs/preprocessing.json", "configs/evaluation.json",
-    "notbooks/phase_6_training.ipynb", "docs/colab_setup.md",
+    "notebooks/phase_6_training.ipynb", "docs/colab_setup.md",
     "docs/PROJECT_STATE.md", "docs/DECISIONS.md", "docs/provisional_roadmap.md",
     "docs/phase_6_1_training_protocol.md", "docs/phase_6_3_integration_protocol.md",
     "docs/analytics/phase_4_3/report.md", "docs/analytics/phase_4_4_preprocessing_validation_report.md",
