@@ -1,60 +1,88 @@
 # The Tumor Paradox
 
-[Final report (PDF)](https://the-tumor-paradox.vercel.app/report.pdf) · [Public platform](https://the-tumor-paradox.vercel.app/) · [Guided demo](https://the-tumor-paradox.vercel.app/experiments?demo=1)
+**Can a brain MRI classifier still predict the correct tumor type when the tumor is hidden?**
 
-[MobileNetV3-Small fine-tuning experiment](fine_tuning/README.md)
+[Open the research platform](https://the-tumor-paradox.vercel.app/) · [Try the guided experiment](https://the-tumor-paradox.vercel.app/experiments?demo=1) · [Explore the results](https://the-tumor-paradox.vercel.app/results) · [Read the final report (PDF)](https://the-tumor-paradox.vercel.app/report.pdf)
 
-**Can AI be right without looking at the tumor?**
+We trained classifiers to distinguish meningioma, glioma and pituitary tumor on contrast-enhanced T1 MRI. We then asked two different questions. Does showing the model a crop around the tumor improve classification? And when a model sees the whole slice, what happens if we hide the tumor?
 
-A brain MRI classifier can predict the correct tumor type for several reasons. It might recognize the tumor’s texture, use its anatomical location, or pick up a pattern specific to the dataset. This study asks how much each prediction depends on the visible tumor.
+**On the 186 development patients, hiding the tumor changed neither whole-slice model’s patient-level predictions.** Some individual slice predictions did change. The models had seen these patients during training, and the mask still revealed the tumor’s location and shape. [The masking experiment](#attribution-and-occlusion) explains why the result leaves room for several interpretations.
 
-[Study design](#study-design) · [Classification results](#classification-results) · [Attribution and occlusion](#attribution-and-occlusion) · [Repository guide](#repository-guide)
+![Three contrast-enhanced MRI slices showing meningioma, glioma and pituitary tumor from left to right.](assets/mri-examples.png)
 
-![Three contrast-enhanced MRI slices showing meningioma, glioma, and pituitary tumor from left to right.](assets/mri-examples.png)
+*From left to right, meningioma, glioma and pituitary tumor. Each slice uses its own contrast window. [Explore the dataset](notbooks/01_dataset_exploration.ipynb).*
 
-*From left to right, meningioma, glioma, and pituitary tumor. Each slice uses its own contrast window. [View the exploration notebook](notbooks/01_dataset_exploration.ipynb).*
+## Try the experiment
+
+The [guided demo](https://the-tumor-paradox.vercel.app/experiments?demo=1) starts with an annotated meningioma slice. All five models run in your browser using ONNX Runtime Web. Images and masks stay on your device.
+
+1. Run the prediction and note the score for meningioma.
+2. Choose **Hide tumor** and see how that same score changes.
+3. Choose **Control** to see what happens when the same mask covers tissue elsewhere.
+
+In the [full workspace](https://the-tumor-paradox.vercel.app/experiments), compare models or select a class to inspect its Grad-CAM heatmap. A1 and A2 accept a slice alone. The three crop models and the masking experiment require an aligned expert mask.
+
+> **Research use only.** The models classify three known tumor types. They cannot determine whether a tumor is present. Scores are uncalibrated, and the three demo examples come from training data. Use only de-identified images.
 
 ## Study design
 
-The study uses **3,064 contrast-enhanced T1 MRI slices from 233 patients** in the Cheng Brain Tumor Dataset. All slices from a patient stay together. The [patient split](notbooks/03_dataset_splitting.ipynb) reserves 186 patients for five-fold development cross-validation and 47 for independent testing.
+The [Cheng dataset](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) contains **3,064 slices from 233 patients**. The [main study split](notbooks/03_dataset_splitting.ipynb) keeps each patient’s slices together, with 186 patients for five-fold development cross-validation and 47 for independent testing.
 
-Four classifiers share the same [four-block convolutional architecture](src/models.py) and use independently trained weights. Two choices vary across the experiments.
+Four independently trained models share a [four-block convolutional architecture](src/models.py). Comparing A1 with B1, or A2 with B2, changes the input while keeping pooling fixed.
 
-- **Image region.** The model sees either the whole slice or a rectangular region of interest (ROI) around the tumor. The crop retains nearby tissue and requires an expert annotation at inference time.
-- **Pooling.** Global average pooling summarizes each feature map with a single value. Spatial pyramid pooling adds averages from a 2 × 2 grid, preserving coarse spatial information.
+- **Input.** A1 and A2 see the whole slice. B1 and B2 see a rectangular region of interest (ROI) around the expert annotation, including nearby tissue.
+- **Pooling.** Global average pooling reduces each feature map to one value. Spatial pyramid pooling adds averages from a 2 × 2 grid to preserve coarse spatial information.
 
 ## Classification results
 
-**The tumor crop improved both models’ development scores. Its benefit on held-out patients was inconclusive.** The Phase 6 report gives the following patient-level Macro F1 scores. Each patient contributes one prediction, obtained by averaging class probabilities across their slices. Macro F1 gives equal weight to the three tumor classes.
+The table reports **patient-level macro F1**. We average class probabilities across each patient’s slices before assigning one label. Macro F1 gives equal weight to all three classes.
 
-| Model | Input       | Pooling         | Development (186 patients) | Test (47 patients) |
-| :---- | :---------- | :-------------- | -------------------------: | -----------------: |
-| A1    | Whole slice | Global average  |                     90.57% |             96.19% |
-| A2    | Whole slice | Spatial pyramid |                     89.53% |             96.19% |
-| B1    | Tumor ROI   | Global average  |           **96.64%** |   **97.66%** |
-| B2    | Tumor ROI   | Spatial pyramid |                     94.98% |             95.68% |
+| Model | Input | Pooling | Development (186 patients) | Test (47 patients) |
+| :--- | :--- | :--- | ---: | ---: |
+| A1 | Whole slice | Global average | 90.57% | 96.19% |
+| A2 | Whole slice | Spatial pyramid | 89.53% | 96.19% |
+| B1 | Tumor ROI | Global average | **96.64%** | **97.66%** |
+| B2 | Tumor ROI | Spatial pyramid | 94.98% | 95.68% |
 
-B1 classified **46 of 47** held-out patients correctly, one more than A1. Its estimated advantage was 1.47 percentage points in Macro F1, with a [paired 95% bootstrap interval](src/evaluation/statistics.py) from −5.02 to +9.09 points. That range includes both a decrease and an increase. The test patients came from the same dataset, so performance at other sites remains unknown.
+**Both crop models improved on their whole-slice counterparts during development. The benefit was inconclusive on held-out patients.** B1 classified 46 of 47 patients correctly, one more than A1. Its 1.47 percentage point advantage in macro F1 had a [paired 95% bootstrap interval](src/evaluation/statistics.py) from −5.02 to +9.09 points. All patients came from the same dataset, so performance at other sites remains unknown.
+
+### MobileNetV3-Small
+
+A [separate transfer learning experiment](fine_tuning/README.md) fine-tuned an ImageNet model on expert-guided crops. It classified **34 of 35 patients correctly** on a previously explored internal test set ([96.91% macro F1](fine_tuning/artifacts/progressive_results.json)). Its 163 training, 35 validation and 35 test patients follow a different split. Ranking it against A1–B2 would mix model differences with cohort differences.
 
 ## Attribution and occlusion
 
-Both input types leave the tumor visible. To investigate what the whole-slice models rely on, the [analysis notebook](notbooks/phase_7_attribution_occlusion.ipynb) pairs two questions.
+[Grad-CAM](https://the-tumor-paradox.vercel.app/results) shows where image features are associated with a class score. Overlap with an expert mask measures spatial alignment. A heatmap alone cannot establish causal reliance.
 
-**Where does the model assign importance?** Grad-CAM highlights regions associated with a class prediction. Comparing these maps with expert masks measures spatial alignment. A heatmap alone cannot establish causal reliance.
+The [occlusion notebook](notbooks/phase_7_attribution_occlusion.ipynb) compares the original slice with two edits. One replaces the tumor pixels with the foreground mean. The control moves the same mask to a nearby region outside the tumor and applies the same replacement.
 
-**What changes when the tumor is hidden?** The occlusion analysis compares predictions on the original slice, the slice with the tumor obscured, and the slice with an equally large region outside the tumor obscured. This control helps distinguish sensitivity to the tumor region from sensitivity to obscuring part of the image.
+![A glioma slice with its expert mask, contour, overlay, isolated tumor, tumor-centered crop and tumor-hidden view.](assets/glioma-annotations.png)
 
-![A glioma slice with its expert mask, contour, overlay, isolated tumor, tumor-centered crop, and tumor-hidden view.](assets/glioma-annotations.png)
+*The hidden view preserves the outline of the annotated region. Both figures use [Jun Cheng’s brain tumor dataset](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
-*In this exploratory example, the crop keeps surrounding tissue and the hidden view still reveals the tumor’s outline. That outline can itself provide a clue. Both figures use [Jun Cheng’s brain tumor dataset](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).*
+Across [2,445 development slices](web/frontend/src/results/aggregates.json), hiding the tumor changed **12 slice labels for A2 and none for A1**. After averaging scores by patient, both models retained all 186 original labels, including their mistakes. Nearby anatomy and the mask boundary remained visible. These observations cannot establish that the models ignored the tumor or that the same pattern would hold for new patients.
+
+## Run the platform locally
+
+Use Node.js 22 and npm from the repository root. This builds the browser version with the bundled models and examples. It requires no Python service or raw MRI dataset.
+
+```sh
+cd web/frontend
+npm ci
+npm run build:showcase
+npm run preview -- --mode showcase --host 127.0.0.1 --port 5183 --strictPort
+```
+
+Open [the local preview](http://127.0.0.1:5183/). See the [platform guide](web/README.md) for the local API workflow and [deployment guide](web/DEPLOYMENT.md) for Vercel settings.
 
 ## Repository guide
 
-| Explore | Resources |
+| Task | Start here |
 | :--- | :--- |
-| Dataset | [Exploration](notbooks/01_dataset_exploration.ipynb) · [Annotation validation](notbooks/02_dataset_validation.ipynb) · [Patient splits](notbooks/03_dataset_splitting.ipynb) |
-| Preprocessing | [Data pipeline](src/data/) · [Integrity checks](dataset_integrity.py) · [Preprocessing validation](notbooks/04_preprocessing_validation.ipynb) |
-| Models and training | [Architecture](src/models.py) · [Training code](src/training/) · [Configurations](configs/) |
-| Evaluation | [Evaluation code](src/evaluation/) · [Attribution and occlusion notebook](notbooks/phase_7_attribution_occlusion.ipynb) · [All notebooks](notbooks/) |
+| Inspect the data | [Notebooks](notbooks/) · [Annotation validation](notbooks/02_dataset_validation.ipynb) · [Integrity checks](dataset_integrity.py) |
+| Trace the main experiment | [Preprocessing](src/data/) · [Configurations](configs/) · [Training](src/training/) · [Kaggle notebook](notbooks/phase_6_training_kaggle.ipynb) |
+| Review evaluation | [Metrics and statistics](src/evaluation/) · [Independent test script](scripts/evaluate_independent_test.py) · [Attribution and occlusion](notbooks/phase_7_attribution_occlusion.ipynb) |
+| Replay MobileNetV3-Small | [Protocol and checkpoint](fine_tuning/README.md) · [Training record](fine_tuning/artifacts/progressive_results.json) |
+| Explore the application | [Frontend](web/frontend/) · [Browser inference](web/frontend/src/experiments/) · [Local backend](web/backend/) · [Final report](web/frontend/public/report.pdf) |
 
-**Reproducibility.** The raw MRI files, accepted split manifests, and integrity baseline are excluded from Git. Reproducing the comparisons requires the original files and the approved patient assignments. Verify their integrity before processing and keep the test cohort separate from model selection.
+**Reproducing the main study** requires the original MRI files, accepted split manifests and integrity baseline. These are excluded from Git. Verify them with [the integrity checker](dataset_integrity.py) before preprocessing, reuse the same patient assignments across comparisons and keep the independent test cohort separate from model selection.
